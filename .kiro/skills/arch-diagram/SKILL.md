@@ -14,13 +14,20 @@ The normal deliverable is **one editable Draw.io file with two pages**:
 
 1. **Architecture** — deployment scope, network boundaries, availability, and
    where services run.
-2. **Flow** — the primary request, event, or data journey through those
-   services.
+2. **Flow** — how the system behaves: its journeys (request, async/events, data
+   pipeline, AI/ML, CI/CD delivery, ops & security) drawn as colour-coded
+   tracks, with every hop numbered on the canvas and described in a steps panel
+   (what happens, protocol, sync vs async). Design rules, pattern library and
+   detail checklist: `references/flow-design.md`.
 
-Do not create extra flow pages or duplicate views unless the user asks. If the
-system has several independent workflows, choose the primary one for the flow
-page and keep secondary workflows out unless they are needed to explain the
-architecture.
+Up to five tracks fit on the Flow page. Add an extra page `Flow – <Journey>`
+only when the user asks for more flows or a second journey is as important as
+the first and does not fit; ask before adding one.
+
+**Every system should look like itself.** The page structure is fixed (frame,
+title, scope boxes, legend), but the archetype, the tracks, the columns and the
+steps come from the system's real services and behaviour. If two different
+systems would produce near-identical diagrams, the flow is not detailed enough.
 
 ## 1. Understand the request
 
@@ -75,9 +82,26 @@ Before building, give a brief plan listing the main components, key paths, and
 any assumptions. If the topology is clear, continue directly to generation;
 routine layout choices do not need approval.
 
+Also identify the system's **journeys** (who triggers what, sync vs async,
+background jobs, data movement, AI calls, deployment, secrets/observability).
+They become the Flow tracks. Ask about a journey only when its existence is
+unclear (for example "Do orders trigger any background processing?").
+
 ## 2. Apply the house style
 
-**Start with the skeleton.** `references/skeleton-3az.drawio.xml` is a ready-made
+### Choose the layout archetype (Architecture page)
+
+| Archetype | Use when | Start from |
+|---|---|---|
+| **Three-tier VPC** | AZ-replicated compute (ECS/EKS/EC2/ASG) and VPC data stores | the skeleton (below), presets D1/D2/D3 |
+| **Serverless / managed** | API Gateway, Lambda, DynamoDB, S3, Step Functions, no AZ-replicated VPC tier | stage groups (cheatsheet "Architecture archetypes without AZ rows"): e.g. Edge & API → Compute → Data → Integration |
+| **Data / analytics pipeline** | ingestion → processing → lake/warehouse → BI | stage groups: Ingest → Process → Store → Catalog & Query → Consume; VPC container only around VPC-bound stages |
+| **Hybrid** | on-prem or another cloud connected by Direct Connect / VPN | either of the above plus a `Corporate data center` group outside the AWS Cloud, linked to the VGW/TGW |
+
+Copy the frame, logo, title, baseline regional row and global band from the
+skeleton in every archetype. Delete the VPC/AZ cells for stage-group layouts.
+
+**Start with the skeleton (three-tier VPC archetype).** `references/skeleton-3az.drawio.xml` is a ready-made
 blank 3-AZ architecture with the correct frame, real logo, all containers at the
 right geometry, empty subnet slots, and the full baseline services row already
 present. Copy it to the output path and fill in the blanks — do not build from
@@ -115,8 +139,9 @@ connectors. Add a bend only to avoid an icon, cross a boundary, or express a
 meaningful branch. Keep arrows away from container borders. Put concise labels
 on clear stretches of line; wrap long labels and move them when they overlap
 other text, nodes, arrows, or borders. Prefer removing a nonessential arrow over
-adding a complicated route. Use solid arrows unless the user asks for a
-different relationship style.
+adding a complicated route. Use the semantic edge styles: colour says what the
+edge carries (request, data, async, delivery, replication), the pattern says how
+(solid sync, dashed async, dotted control).
 
 Keep the architecture and flow views consistent: the same names, actual
 deployment scope, and principal paths should appear in both. Distinguish
@@ -170,8 +195,12 @@ decorative, inferred, and all-to-all arrows.
    fill in `resIcon` and `fillColor` from the cheatsheet).
 5. If compute spans AZ rows, uncomment the cluster lane block and fill in the
    lane label and task icon stencil.
-6. Add edges (all `parent="1"`).
-7. Fill in the Flow page nodes and edges.
+6. Add edges (all `parent="1"`) with the **semantic edge styles** (cheatsheet "Edge styles"), and keep only
+   the legend rows for the edge kinds you drew. Fill in the title context line.
+7. Build the Flow page from `references/flow-design.md` (read `references/example-flow.drawio.xml` once for
+   look and routing): pick the tracks, place nodes on the column × track grid (cheatsheet "Flow page (v2)"),
+   draw each step with its pill, write one steps-panel row per step, list the tracks in the legend. Walk the
+   detail checklist (flow-design §3) for every track before saving.
 8. Run the validator before finalizing (the agent's `shell` tool is allowed to run exactly this command):
    ```
    python3 .kiro/scripts/validate-drawio.py <output-file.drawio.xml>
@@ -362,31 +391,36 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
 
 ---
 
-#### H. Flow page
-34. **Flow scope boxes (required, flat layout)** — Cloud / Region / VPC are decorative boxes (`container=0`,
-    `parent=1`, absolute coordinates, cheatsheet "Flow page"). Every node is `parent=1`. Each node sits in the
-    box of its scope: IGW, ALB, compute, RDS/Aurora/DocumentDB/MSK/ElastiCache → VPC box; S3, Bedrock, Transcribe,
-    SQS, Lambda, a WAF fronting an ALB → Region box, outside the VPC; CloudFront, Route 53, IAM, a WAF fronting
-    CloudFront → Cloud box, outside the Region; Users → outside the cloud.
-35. **Flow spine alignment** — every spine node has the same y (top 670, centre 730 at default scale); any
-    mismatch → edge bend. Regional services sit right of the VPC border.
-36. **Flow spacing** — spine pitch 320px centre-to-centre (`x = 220 + 320k`). Branch nodes (240px above/below)
-    are region-scope services only, anchored right of the VPC; never branch off a VPC node.
-37. **Flow edges** — numbered main-path steps (①②③…). Dashed edges for async/optional paths.
-    No all-to-all arrows. Each edge represents a real step in the primary flow.
+#### H. Flow page (details in `references/flow-design.md`)
+34. **Flat scope boxes** — Cloud / Region / VPC are decorative boxes (`container=0`, `parent=1`); every node is
+    `parent=1` and sits in the box of its scope: VPC-bound (ALB, compute, RDS/Aurora/DocumentDB/MSK/ElastiCache) →
+    VPC box; regional (S3, SQS, SNS, Lambda, Bedrock, Secrets Manager, KMS, CloudWatch, ECR, a WAF fronting an ALB)
+    → Region box outside the VPC; global (CloudFront, Route 53, IAM, a WAF fronting CloudFront) → Cloud box outside
+    the Region; actors and external systems → outside the cloud.
+35. **Tracks** — one tinted strip per journey type the system really has (`request` always; `async`,
+    `pipeline`, `ai`, `delivery`, `ops` only with real services). VPC tracks contiguous; every node inside its
+    track strip; ≤ 5 tracks.
+36. **Grid** — nodes on the column × track grid from the cheatsheet; equal y-centres for straight edges; bent
+    edges use gap-channel waypoints; **no port on the bottom of an icon**.
+37. **Steps** — every edge has a unique step pill and a ≤ 3-word label; the steps panel has exactly one row per
+    pill (hop · what happens · protocol); a detailed flow has 10–20 steps (validator minimum 6). Solid = sync,
+    dashed = async/deploy, dotted = control/DNS/response.
+38. **Depth** — for each track: entry (DNS, edge, WAF, TLS), identity (where tokens are issued/validated),
+    routing, business calls, data (cache hit/miss, writer/reader), async side effects (retries/DLQ in text),
+    response, ops (secrets, KMS, logs/metrics). No invented services or features.
 
 ---
 
 #### I. Architecture–Flow consistency
-38. **Same names** — service labels are identical on both pages (e.g. "EKS Fargate (App)"
-    not "EKS" on one and "EKS Fargate" on the other).
-39. **Same scope** — if a service is inside the VPC on the architecture page, it is
+39. **Same names** — a Flow node's name line may be a component name ("Orders API"), but its sub-line names
+    the service exactly as on the Architecture page ("ECS Fargate"). Service-only nodes use identical labels.
+40. **Same scope** — if a service is inside the VPC on the architecture page, it is
     connected to the VPC boundary on the flow page. No service switches scope between pages.
 
 ---
 
 #### J. Provider-specific (Azure / GCP)
-40. **No AWS services on non-AWS diagrams** — Azure/GCP diagrams use only the
+41. **No AWS services on non-AWS diagrams** — Azure/GCP diagrams use only the
     provider's own stencils (`shapes-azure.md` / `shapes-gcp.md`). No IAM, CloudWatch,
     or other AWS icons. Apply the provider's actual scope hierarchy.
 
@@ -542,5 +576,6 @@ Re-run the validator with `--allow scenario-b` and note the reason in the delive
 
 ## 4. Deliver
 
-Provide the Draw.io file path, identify the two page purposes, and mention any
-assumptions that remain. Keep the summary brief.
+Provide the Draw.io file path, name the archetype and the Flow tracks you used
+(with step counts), and mention any assumptions that remain (protocols, ports,
+journeys inferred from a cost estimate). Keep the summary brief.

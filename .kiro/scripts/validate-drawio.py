@@ -19,6 +19,8 @@ MAX_EDGES = 15                      # check_edge_density: warn above this total
 MAX_EDGE_LABEL_CHARS = 30           # check_edge_labels: warn above this length
 ICON_MIN_GAP_PX = 20                # check_icon_overlaps: minimum gap between icons
 ROW_CENTRE_TOLERANCE_PX = 1.5       # check_container_wrap: row-centre deviation limit
+MIN_FLOW_STEPS = 6                  # check_flow_detail: a Flow page with edges needs at least this many numbered steps
+FLOW_PAGE_RE = re.compile(r"^Flow(\s+[-–]\s+\S.*)?$")   # "Flow" or an extra journey page "Flow – <name>"
 EDGE_STRAIGHT_TOLERANCE_PX = 2.0    # check_straight_edges: maximum jog before warning
 MIN_LOGO_BLOB_LEN = 100             # check_canvas_and_frame: truncated blob detection
 
@@ -338,6 +340,86 @@ def check_flow_page(model, issues, page_name="Flow"):
         if c.get('vertex') == '1' and c.get('parent') not in ('1', None) and c.get('id') != 'f-border':
             issues.append(f"[{page_name}] '{c.get('id')}' has parent '{c.get('parent')}': the Flow page is flat, "
                           f"every node must be parent '1' with absolute coordinates")
+
+
+STEP_PILL_RE = re.compile(r"<span[^>]*background:[^>]*>\s*([A-Z]?\d{1,2})\s*</span>")
+
+
+def check_flow_detail(model, issues, page_name="Flow"):
+    """Flow v2 (tracks + numbered steps + steps panel). Enforces that the flow is explained, not just drawn:
+    track strips behind the nodes, every node inside a track, a legend, a steps panel whose step tokens match
+    the numbered edges one-to-one, at least MIN_FLOW_STEPS steps, and no edge port on the bottom of an icon
+    (the label lives there - vertical travel uses the gap channels)."""
+    if model is None:
+        return
+    cells = list(model.iter('mxCell'))
+    by_id = {c.get('id'): c for c in cells}
+    order = {c.get('id'): i for i, c in enumerate(cells)}
+    icons = [c for c in cells if 'shape=mxgraph.aws4.resourceIcon' in (c.get('style') or '')]
+    tracks = [c for c in cells if (c.get('id') or '').startswith('f-track-')]
+    panels = [c for c in cells if (c.get('id') or '').startswith('f-steps')]
+    edges = [c for c in cells if c.get('edge') == '1']
+
+    if not tracks:
+        issues.append(f"[{page_name}] no track strips ('f-track-<name>'): the Flow page is organised in tracks "
+                      f"(request, async, pipeline, ai, delivery, ops)")
+    if 'f-legend' not in by_id:
+        issues.append(f"[{page_name}] missing legend cell 'f-legend'")
+    if not panels:
+        issues.append(f"[{page_name}] missing steps panel ('f-steps-1'): every numbered step needs a written description")
+
+    # z-order: strips sit behind scope boxes and nodes
+    front = [order[c.get('id')] for c in icons] + [order[b] for b in ('f-cloud', 'f-region', 'f-vpc') if b in order]
+    for t in tracks:
+        if front and order[t.get('id')] > min(front):
+            issues.append(f"[{page_name}] track strip '{t.get('id')}' must come before the scope boxes and nodes "
+                          f"(it would hide them)")
+
+    # every icon sits in a track strip (by centre)
+    tb = [g for g in (_geo(t) for t in tracks) if g]
+    if tb:
+        for c in icons:
+            g = _geo(c)
+            if not g:
+                continue
+            cx, cy = g['x'] + g['width'] / 2, g['y'] + g['height'] / 2
+            if not any(t['x'] <= cx <= t['x'] + t['width'] and t['y'] <= cy <= t['y'] + t['height'] for t in tb):
+                issues.append(f"[{page_name}] node '{c.get('id')}' is not inside any track strip")
+
+    # step tokens: edges <-> panel, one-to-one
+    edge_tokens = {}
+    for e in edges:
+        for tok in STEP_PILL_RE.findall(e.get('value') or ''):
+            if tok in edge_tokens:
+                issues.append(f"[{page_name}] step '{tok}' is used on two edges ('{edge_tokens[tok]}' and '{e.get('id')}')")
+            edge_tokens[tok] = e.get('id')
+    panel_tokens = set()
+    for p in panels:
+        panel_tokens.update(STEP_PILL_RE.findall(p.get('value') or ''))
+    if edges and not edge_tokens:
+        issues.append(f"[{page_name}] no numbered steps on the edges: label each step with a step pill (1, 2, A1, C1 ...)")
+    elif edges and len(edge_tokens) < MIN_FLOW_STEPS:
+        issues.append(f"[{page_name}] only {len(edge_tokens)} numbered steps: a detailed flow has at least "
+                      f"{MIN_FLOW_STEPS} (DNS, edge, routing, data access, async, response, ops)")
+    for tok in sorted(set(edge_tokens) - panel_tokens):
+        issues.append(f"[{page_name}] step '{tok}' (edge '{edge_tokens[tok]}') is missing from the steps panel")
+    for tok in sorted(panel_tokens - set(edge_tokens)):
+        issues.append(f"[{page_name}] steps panel lists '{tok}' but no edge carries that step")
+
+    # no ports on the bottom of an icon (its label is there)
+    icon_ids = {c.get('id') for c in icons}
+
+    def port(style, k):
+        m = re.search(k + r"=([0-9.]+)", style)
+        return float(m.group(1)) if m else None
+    for e in edges:
+        st = e.get('style') or ''
+        if e.get('source') in icon_ids and port(st, 'exitY') == 1:
+            issues.append(f"[{page_name}] edge '{e.get('id')}' leaves '{e.get('source')}' through its bottom (exitY=1), "
+                          f"crossing the label: exit left/right/top and use a gap channel")
+        if e.get('target') in icon_ids and port(st, 'entryY') == 1:
+            issues.append(f"[{page_name}] edge '{e.get('id')}' enters '{e.get('target')}' through its bottom (entryY=1), "
+                          f"crossing the label: enter left/right/top and use a gap channel")
 
 
 def check_page_name_consistency(diagrams, issues):
@@ -771,7 +853,7 @@ def main():
 
     # Detect if this is a reference/template file (not a final output)
     is_reference = any(x in str(path).lower() for x in [
-        'template', 'skeleton', 'diagram examples', 'flow diagram examples'
+        'template', 'skeleton', 'example'
     ])
 
     # 1. Parse XML
@@ -797,12 +879,13 @@ def main():
         if "Flow" not in page_names:
             issues.append("Missing required page 'Flow'")
 
-        # Check page order and extra pages
-        if page_names and page_names != ["Architecture", "Flow"]:
-            if set(page_names) == {"Architecture", "Flow"}:
-                issues.append(f"Page order should be ['Architecture', 'Flow'], found {page_names}")
-            elif len(page_names) > 2:
-                issues.append(f"Expected 2 pages ['Architecture', 'Flow'], found {len(page_names)}: {page_names}")
+        # Page order: Architecture, Flow, then optional extra journey pages "Flow – <name>"
+        if page_names[:2] != ["Architecture", "Flow"] and {"Architecture", "Flow"} <= set(page_names):
+            issues.append(f"Page order should start ['Architecture', 'Flow'], found {page_names}")
+        extra = [n for n in page_names if n not in ("Architecture", "Flow")]
+        bad = [n for n in extra if not FLOW_PAGE_RE.match(n or "")]
+        if bad:
+            issues.append(f"Unexpected page(s) {bad}: extra pages must be journey flows named 'Flow – <journey>'")
 
     # Load valid stencils
     valid = load_valid_stencils()
@@ -837,16 +920,18 @@ def main():
     elif "Architecture" in page_names:
         issues.append("[Architecture] Could not parse mxGraphModel from Architecture page")
 
-    # 4. Run Flow-specific checks
-    flow_model = page_models.get("Flow")
-    if flow_model is not None:
-        check_flow_page(flow_model, issues, "Flow")
-        check_canvas_and_frame(flow_model, issues, "Flow")
-        check_icon_dimensions_and_stencils(flow_model, valid, issues, "Flow")
-        check_unique_ids_and_parents(flow_model, issues, "Flow")
-        check_scope_boxes(flow_model, issues, "Flow", ids=("f-region", "f-vpc"), cloud_id="f-cloud", flow=True)
-    elif "Flow" in page_names:
-        issues.append("[Flow] Could not parse mxGraphModel from Flow page")
+    # 4. Run Flow-specific checks on "Flow" and every extra "Flow – <journey>" page
+    for name in [n for n in page_names if FLOW_PAGE_RE.match(n or "")]:
+        flow_model = page_models.get(name)
+        if flow_model is None:
+            issues.append(f"[{name}] Could not parse mxGraphModel from {name} page")
+            continue
+        check_flow_page(flow_model, issues, name)
+        check_flow_detail(flow_model, issues, name)
+        check_canvas_and_frame(flow_model, issues, name)
+        check_icon_dimensions_and_stencils(flow_model, valid, issues, name)
+        check_unique_ids_and_parents(flow_model, issues, name)
+        check_scope_boxes(flow_model, issues, name, ids=("f-region", "f-vpc"), cloud_id="f-cloud", flow=True)
 
     # 5. Cross-page consistency checks
     # TODO: cross-page label consistency check is disabled (design conflict: arch uses

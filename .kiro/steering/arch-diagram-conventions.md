@@ -11,7 +11,9 @@ editable Draw.io file with one architecture page and one primary flow page; do n
 2. `references/skeleton-3az.drawio.xml` — ready-made blank 3-AZ architecture (preset D1). Copy it; fill in the
    topology. Never build containers from scratch.
 3. `references/house-style.md` — style strings and layout rules.
-4. `diagram examples/Comprinno Architecture Template.drawio.xml` — visual style reference only. Do not copy its
+4. `references/flow-design.md` + `references/example-flow.drawio.xml` — Flow page design (tracks, pattern library,
+   detail checklist, routing) and its worked example. Copy the look and density, never the services.
+5. `diagram examples/Comprinno Architecture Template.drawio.xml` — visual style reference only. Do not copy its
    coordinates, topology, AZ count, service inventory or metadata.
 
 Any recent validated output in `outputs/` can serve as a local reference (untracked, not in the repo).
@@ -38,7 +40,9 @@ make a diagram pass.
   `elastic_container_service` → `ecs`, `elastic_kubernetes_service` → `eks`, `certificate_manager` →
   `certificate_manager_3`, `cloudwatch` → `cloudwatch_2`.
 - **Common wrong values** are listed in the cheatsheet ("Common mistakes"); consult it instead of memory.
-- Default to a **3-AZ** three-tier layout unless the user specifies otherwise (other N: cheatsheet N-AZ formulas).
+- **Pick the archetype that fits** (SKILL.md): three-tier VPC (skeleton, 3 AZ by default; other N: cheatsheet N-AZ
+  formulas) for AZ-replicated compute; stage groups for serverless, managed-service and data-pipeline systems. Do
+  not force a serverless or pipeline system into empty AZ rows.
 - **Baseline services are always included:** CloudWatch, CloudTrail, KMS (regional row) and IAM (global band), even
   if the user doesn't ask. Other security services (WAF, Secrets Manager, GuardDuty) are optional — only if
   requested or required by the architecture.
@@ -94,19 +98,30 @@ make a diagram pass.
 - **Inbound path without CloudFront:** `Users → IGW → ALB`, straight, no waypoints. No global-band icon may sit on
   that line; keep global icons in the band.
 - Baseline edges (ECR, Secrets) source the **lane border**, never a task icon; waypoints per the cheatsheet.
+- **Semantic edge styles** (cheatsheet "Edge styles"): request path blue, data access violet, image pull orange
+  dashed, replication magenta dashed; rounded corners; a legend listing the kinds drawn.
 - Few essential arrows, short routes, no overlaps, no arrows along container borders. Inspect a rendered preview
   when one is available (CI uploads a skeleton render); otherwise state that no rendering was performed.
 
 ## Flow page
 
-- **Flat layout:** every node and edge is `parent="1"` with absolute coordinates; the Cloud / Region / VPC boxes
-  are decorative (`container=0`). Each node must sit in the box that matches its AWS scope (cheatsheet scope map).
-  VPC-bound services (RDS, Aurora, DocumentDB, MSK, ElastiCache, compute, ALB) are in the VPC box on both pages.
-- One spine y for all main-path nodes (identical y-centres, otherwise the router adds a bend); pitch and slots are in
-  the cheatsheet. Regional services sit right of the VPC border.
-- **Route 53 on the Flow page:** `Users → Route 53` (DNS query), then Route 53 → the **public endpoint it resolves
-  to** — CloudFront, otherwise the ALB. Never the IGW (an IGW is not a DNS target). Leave the edge unlabelled or
-  use "resolves to".
+The Flow page is the detailed explanation of behaviour: design it with `references/flow-design.md`, geometry
+from the cheatsheet "Flow page (v2)".
+
+- **Tracks, not a spine:** one tinted strip per journey type the system really has — `request` always, plus
+  `async`, `pipeline`, `ai`, `delivery`, `ops` when their services exist. Columns are scope (actors | global |
+  VPC | regional); the VPC box spans only the VPC tracks.
+- **Flat layout:** every node and edge is `parent="1"`; the Cloud / Region / VPC boxes are decorative
+  (`container=0`); each node sits in the box of its AWS scope and inside its track strip.
+- **Numbered and explained:** every edge starts with a step pill (`1…`, `A1…`, `P1…`, `M1…`, `C1…`, `O1…`); the
+  steps panel has one row per pill: hop · what happens · protocol. 10–20 steps for a typical system; never
+  fewer than 6.
+- **Depth checklist per track:** entry (DNS, edge, WAF, TLS), identity, routing, service calls, data (cache
+  hit/miss, writer/reader), async side effects (retries, DLQ), response, ops (secrets, KMS, logs/metrics).
+- **Routing:** never through the bottom of an icon (the label is there); vertical travel in the gap channels.
+- **Route 53:** a dotted `Users → Route 53` "DNS lookup" step; the record's target (CloudFront or the ALB, never
+  the IGW) is named in the panel text.
+- Extra journeys that do not fit: a page `Flow – <Journey>`, only when asked or clearly needed (ask first).
 
 ## Sources: cost estimates and migration sheets
 

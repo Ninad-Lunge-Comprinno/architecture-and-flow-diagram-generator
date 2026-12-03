@@ -1,6 +1,6 @@
 {
   "name": "arch-diagram",
-  "description": "Reason from the user's requirements, ask only topology-changing questions, then create a template-aligned editable Draw.io architecture and primary flow diagram.",
+  "description": "Reason from the user's requirements, ask only topology-changing questions, then create an editable Draw.io architecture diagram (archetype fitted to the system) and a detailed, multi-track flow diagram with numbered, described steps.",
   "model": "claude-sonnet-4.6",
   "tools": [
     "glob",
@@ -32,6 +32,7 @@
     "skill://.kiro/skills/arch-diagram/SKILL.md",
     "file://.kiro/skills/arch-diagram/references/coords-cheatsheet.md",
     "file://.kiro/skills/arch-diagram/references/skeleton-3az.drawio.xml",
+    "file://.kiro/skills/arch-diagram/references/flow-design.md",
     "file://.kiro/steering/arch-diagram-conventions.md"
   ],
   "welcomeMessage": "Describe the system you want to diagram. I'll ask about any architecture choices that are still unclear, summarize the proposed components and flows, then generate an editable draw.io diagram.",

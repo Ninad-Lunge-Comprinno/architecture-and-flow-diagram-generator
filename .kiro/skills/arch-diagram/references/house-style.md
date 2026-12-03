@@ -25,7 +25,7 @@ Every diagram page uses these `mxGraphModel` attributes:
 `pageWidth` / `pageHeight` are only the print-page hint — the actual canvas is
 much larger. All geometry coordinates are absolute in a coordinate space that
 starts at (0,0). Working diagrams span roughly **x: 0–border_w (2570 for the shipped skeleton), y: 0–2500** for
-architecture pages and **x: 0–2300, y: 0–1100** for flow pages.
+architecture pages; flow pages size from their tracks and columns (cheatsheet "Flow page (v2)").
 
 ---
 
@@ -63,14 +63,14 @@ The embedded PNG is 159×33 (~4.8:1); keep that aspect ratio when resizing. A sh
   value="&lt;h1 style='text-align:left'&gt;&lt;b style='font-size:32px'&gt;PROJECT_NAME&lt;/b&gt;&lt;/h1&gt;&lt;div style='text-align:left;font-size:20px'&gt;Version: 1.0&lt;/div&gt;&lt;div style='text-align:left;font-size:20px'&gt;Date: To be filled&lt;/div&gt;&lt;div style='text-align:left;font-size:20px'&gt;Creator: To be filled&lt;/div&gt;&lt;div style='text-align:left;font-size:20px'&gt;Reviewer: To be filled&lt;/div&gt;"
   style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;"
   vertex="1">
-  <mxGeometry x="300.9" y="0" width="440" height="200" as="geometry"/>
+  <mxGeometry x="300.9" y="0" width="760" height="200" as="geometry"/>
 </mxCell>
 ```
 
 **Key points:**
+- Title: project name (32px bold), then a grey 18px context line (`AWS · <region> · <N> AZ · <environment>`), then the metadata lines. Title cell `w=760`.
 - Border: plain black `rounded=0`, `strokeWidth=3`, `fillColor=none`. NOT a `fillColor=default; strokeColor=#0066CC` box.
 - Logo: embed the real Comprinno PNG by copying the base64 blob from `references/skeleton-3az.drawio.xml`. Do not re-encode from a local path. A stale or truncated blob will not render.
-- Title block: use a bold project name (36px), a subtitle (22px), and a metadata line (18px). Place it to the right of the logo.
 
 ---
 
@@ -273,18 +273,22 @@ Label HTML for icons: `<font style="font-size:18px"><b>Service Name</b></font>`
 
 ## 8. Edge style
 
-All edges have `parent="1"` (root). Standard style:
+All edges have `parent="1"` (root). Edges are **semantic**: the colour says what the edge carries, the line
+pattern says how. Same palette on both pages (style strings in the cheatsheet, "Edge styles" and "Flow page (v2)"):
 
-```
-style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;
-  html=1;strokeWidth=4;fontStyle=0;fontSize=14;fontColor=#232F3E;
-  labelBackgroundColor=#FFFFFF;spacing=5;whiteSpace=wrap;
-  exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;
-  entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;"
-```
+| Carries | Colour | Pattern |
+|---|---|---|
+| Request path (user traffic, routing) | `#2563EB` | solid |
+| Data access (service → data store) | `#7C3AED` | solid |
+| Async / events | `#DB2777` | dashed `8 6` |
+| Image pull / CI/CD delivery | `#EA580C` | dashed `8 6` |
+| Replication | `#C925D1` | dashed `8 6` |
+| Control, DNS, responses (Flow page) | track colour | dotted `2 4`, open arrow |
 
-Use `strokeWidth=4` (not 3). Add `dashed=1` for async/deploy flows.
-Use `<Array as="points">` with absolute coordinates to route around icons.
+Corners are rounded (`rounded=1;arcSize=16`), arrowheads `endArrow=block;endFill=1`. Architecture edges use
+`strokeWidth=4` for request/data and `3` for dashed kinds; Flow edges use `3` (sync/async) and `2` (control).
+Use `<Array as="points">` with absolute coordinates to route around icons. Every Architecture page carries a
+legend listing the edge kinds drawn (cheatsheet).
 
 ---
 
@@ -338,20 +342,24 @@ Use `<Array as="points">` with absolute coordinates to route around icons.
 
 ## 11. Flow page layout
 
-Flow pages are **flat**: every node and edge is `parent="1"` with absolute coordinates, on a 2500×1200 canvas.
-Numbers (boxes, spine, slots) are in the cheatsheet "Flow page" section.
+The Flow page is designed in `flow-design.md` (tracks, pattern library, detail checklist, routing) with all
+numbers in the cheatsheet, "Flow page (v2)". In short:
 
-- Border: `x=0 y=0 w=2500 h=1200; rounded=0; strokeColor=#000000; strokeWidth=3`
-- Logo and title block: same style as the architecture page (real base64 logo); the title carries
-  Version / Date / Creator / Reviewer.
-- **Scope boxes** (`f-cloud`, `f-region`, `f-vpc`): required, decorative (`container=0`), parent `1`. They are never
-  parents; each node must sit inside the box that matches its AWS scope (the validator checks by position).
-- Nodes: left-to-right on one spine, 320px between icon centres (icon=120×120), identical y for every spine node.
-- Branch nodes (240px above/below the spine) are region-scope services only (S3, Bedrock, Secrets Manager…).
-- Edges: `strokeWidth=4`, use waypoints to avoid crossings. Return/response edges use `dashed=1` and a
-  lighter/category `strokeColor`. Labels are short verb phrases; number the main-path steps ①②③④.
-- Route 53: `Users → Route 53 → the public endpoint it resolves to` (CloudFront, otherwise the ALB; never the IGW).
-  WAF: dashed "inspect" edge to its target.
+- **Flat**: every node and edge is `parent="1"` with absolute coordinates; the `f-cloud`, `f-region`, `f-vpc` scope
+  boxes are decorative (`container=0`). Each node sits in the box of its AWS scope (validator checks by position).
+- **Tracks**: tinted full-width strips (`f-track-<name>`) with a vertical label pill, one per journey type
+  (request, async, pipeline, ai, delivery, ops). Columns are scope; rows are tracks. The VPC box spans only the
+  tracks that hold VPC-bound nodes.
+- **Numbered steps**: each edge starts with a coloured step pill (`1…`, `A1…`, `P1…`, `M1…`, `C1…`, `O1…`) and a
+  ≤ 3-word verb phrase.
+- **Steps panel** (`f-steps-1`, `f-steps-2`) below the cloud: one row per step (pill · hop · what happens ·
+  protocol). **Legend** (`f-legend`) top right.
+- **Ports and channels**: never use the bottom of an icon (its label is there); vertical travel runs in the gap
+  channels with explicit waypoints.
+- Route 53: one dotted `Users → Route 53` "DNS lookup" step; the alias target is in the panel text. WAF: dotted
+  "inspect" step from the WAF to the resource it protects.
+- Logo and title as on the architecture page; the title carries a grey context line and Version / Date / Creator /
+  Reviewer.
 
 ---
 
@@ -453,18 +461,17 @@ All edges must pass these checks before the file is saved:
 - [ ] Inbound path reads cleanly: Users → CloudFront → IGW → ALB → cluster.
       CloudFront is inline with the IGW/ALB row — inbound path is a straight horizontal line.
 
-**Standard edge style (copy verbatim):**
-```
-style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;
-  html=1;strokeWidth=4;fontStyle=0;fontSize=14;fontColor=#232F3E;
-  labelBackgroundColor=#FFFFFF;spacing=5;whiteSpace=wrap;
-  exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;
-  entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;"
-```
+**Edge styles:** copy from the cheatsheet ("Edge styles" for the Architecture page, "Flow page (v2)" for the
+Flow page). Do not use the old black `strokeWidth=4` / grey `#999999` styles.
 
-For dashed (async / baseline):
-```
-style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;
-  html=1;strokeWidth=3;dashed=1;strokeColor=#999999;fontStyle=0;fontSize=14;
-  fontColor=#232F3E;labelBackgroundColor=#FFFFFF;spacing=5;whiteSpace=wrap;"
-```
+## 16. Visual language (what makes a diagram look current)
+
+- **Meaningful colour only**: AWS category colours on icons, the semantic edge palette (§8) on lines, light tints
+  on subnets and Flow tracks. No decorative colour, no gradients, no shadows.
+- **Two-line labels on the Flow page**: bold name + grey role/tech line. Architecture labels stay one service
+  name (§7).
+- **Context line** under every title: provider · region · AZ count · environment (· journey on Flow pages).
+- **Legend** on every page.
+- **Pick the archetype that fits the system** (SKILL.md "Choose the layout archetype"): the 3-AZ three-tier
+  skeleton is for AZ-replicated VPC workloads only. Serverless, managed-service and data-pipeline systems use
+  stage groups (cheatsheet), so different systems produce visibly different diagrams.

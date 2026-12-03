@@ -23,7 +23,8 @@ ICON = ('        <mxCell id="{i}" parent="{p}" value="&lt;b&gt;{l}&lt;/b&gt;" st
 EDGE = ('        <mxCell id="{i}" edge="1" parent="1" source="{s}" target="{t}" '
         'style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=4;{extra}">'
         '<mxGeometry relative="1" as="geometry" /></mxCell>\n')
-FLOW_MARK = "        <!-- ── FLOW EDGES"
+FLOW_MARK = '        <mxCell id="f-steps-1"'   # Flow nodes go after the scope boxes, before the steps panel
+EXAMPLE = (ROOT / ".kiro/skills/arch-diagram/references/example-flow.drawio.xml").read_text(encoding="utf-8")
 
 
 def rhu(x):
@@ -153,15 +154,15 @@ def no_entry(xml):
     return re.sub(r'<mxCell id="(igw|alb)".*?</mxCell>\n', "", xml, flags=re.S)
 
 
-FLOW_SLOTS = [  # (id, label, stencil, fill, x, y) — the positions documented in the cheatsheet "Flow page" table
-    ("fn-users", "Users", "users", "#232F3E", 220, 670),
-    ("fn-cf", "CloudFront", "cloudfront", "#8C4FFF", 540, 670),
-    ("fn-alb", "ALB", "application_load_balancer", "#8C4FFF", 860, 670),
-    ("fn-ecs", "ECS Fargate", "ecs", "#ED7100", 1180, 670),
-    ("fn-rds", "Aurora", "aurora", "#C925D1", 1500, 670),
-    ("fn-s3", "S3", "s3", "#7AA116", 1820, 670),
-    ("fn-r53", "Route 53", "route_53", "#8C4FFF", 470, 910),
-    ("fn-waf", "AWS WAF", "waf", "#DD344C", 540, 250),
+FLOW_SLOTS = [  # (id, label, stencil, fill, x, y) — preset F1 slots from the cheatsheet "Flow page (v2)"
+    ("fn-users", "Users", "users", "#232F3E", 120, 400),
+    ("fn-cf", "CloudFront", "cloudfront", "#8C4FFF", 380, 400),
+    ("fn-alb", "ALB", "application_load_balancer", "#8C4FFF", 720, 400),
+    ("fn-ecs", "ECS Fargate", "ecs", "#ED7100", 1000, 400),
+    ("fn-rds", "Aurora", "aurora", "#C925D1", 1280, 400),
+    ("fn-s3", "S3", "s3", "#7AA116", 1560, 400),
+    ("fn-r53", "Route 53", "route_53", "#8C4FFF", 380, 640),
+    ("fn-waf", "AWS WAF", "waf", "#DD344C", 380, 960),
 ]
 
 
@@ -169,6 +170,57 @@ def with_flow_slots(xml, move=None):
     nodes = "".join(ICON.format(i=i, p="1", l=l, f=f, r=r, x=(move or {}).get(i, (x, y))[0], y=(move or {}).get(i, (x, y))[1])
                     for i, l, r, f, x, y in FLOW_SLOTS)
     return xml.replace(FLOW_MARK, nodes + FLOW_MARK, 1)
+
+
+def with_example_flow(xml, mutate=None):
+    """Swap the skeleton Flow page for the worked example's Flow page (a complete, detailed v2 flow)."""
+    page = EXAMPLE[EXAMPLE.index('  <diagram name="Flow"'):EXAMPLE.index("  </diagram>") + len("  </diagram>\n")]
+    page = mutate(page) if mutate else page
+    a = xml.index('  <diagram name="Flow"')
+    b = xml.index("  </diagram>", a) + len("  </diagram>\n")
+    return xml[:a] + page + xml[b:]
+
+
+def extra_page(xml, name):
+    page = xml[xml.index('  <diagram name="Flow"'):]
+    page = page[:page.index("  </diagram>") + len("  </diagram>\n")]
+    page = page.replace('name="Flow" id="flow-page"', f'name="{name}" id="flow-page-2"', 1)
+    return xml.replace("</mxfile>", page + "</mxfile>", 1)
+
+
+def drop_cell(page, cid):
+    return re.sub(r'        <mxCell id="%s".*?</mxCell>\n' % cid, "", page, count=1, flags=re.S)
+
+
+GROUP = ('        <mxCell id="{i}" parent="region" value="&lt;b&gt;{l}&lt;/b&gt;" style="rounded=1;arcSize=3;container=1;'
+         'pointerEvents=0;collapsible=0;recursiveResize=0;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#94A3B8;'
+         'dashed=1;dashPattern=6 4;strokeWidth=2;verticalAlign=top;align=left;" vertex="1">'
+         '<mxGeometry x="{x}" y="260" width="260" height="500" as="geometry" /></mxCell>\n')
+
+
+def stage_groups(xml):
+    """Serverless archetype: drop the VPC subtree (VPC, AZs, subnets, IGW, ALB) and add stage groups in the Region."""
+    a = xml.index('<diagram name="Architecture"')
+    b = xml.index("</diagram>", a)
+    page = xml[a:b]
+    cells = re.findall(r'(        <mxCell id="([^"]+)" parent="([^"]+)".*?</mxCell>\n)', page, re.S)
+    gone = {"vpc"}
+    changed = True
+    while changed:
+        changed = False
+        for _, cid, par in cells:
+            if par in gone and cid not in gone:
+                gone.add(cid)
+                changed = True
+    for blk, cid, _ in cells:
+        if cid in gone:
+            page = page.replace(blk, "", 1)
+    add = GROUP.format(i="g-compute", l="Compute", x=85) + GROUP.format(i="g-data", l="Data", x=445)
+    add += ICON.format(i="fn", p="g-compute", l="Lambda", f="#ED7100", r="lambda", x=70, y=60)
+    add += ICON.format(i="ddb", p="g-data", l="DynamoDB", f="#C925D1", r="dynamodb", x=70, y=60)
+    add += EDGE.format(i="e-data", s="fn", t="ddb", extra="strokeColor=#7C3AED;")
+    page = page.replace("</root>", add + "      </root>", 1)
+    return xml[:a] + page + xml[b:]
 
 
 def run(xml, *args):
@@ -229,6 +281,24 @@ def main():
         ("KMS in the global band", re.sub(r'(<mxCell id="kms" parent=")region"', r'\1cloud"', ok, count=1), "regional service", ()),
         ("ALB outside the VPC", re.sub(r'(<mxCell id="alb" parent=")vpc"', r'\1cloud"', ok, count=1), "VPC-bound but sits outside", ()),
         ("IAM inside the Region box", re.sub(r'(<mxCell id="iam" parent=")cloud"', r'\1region"', ok, count=1), "global service", ()),
+    ]
+    full = with_example_flow(ok)
+    cases += [
+        ("worked example Flow page passes", full, None, ()),
+        ("extra journey page 'Flow – Batch' passes", extra_page(full, "Flow – Batch"), None, ()),
+        ("unknown extra page fails", extra_page(full, "Notes"), "Unexpected page", ()),
+        ("steps panel missing", with_example_flow(ok, lambda p: drop_cell(drop_cell(p, "f-steps-1"), "f-steps-2")), "missing steps panel", ()),
+        ("legend missing", with_example_flow(ok, lambda p: drop_cell(p, "f-legend")), "missing legend", ()),
+        ("edge step not in the panel", with_example_flow(ok, lambda p: p.replace("&gt;O3&lt;/span&gt;&amp;nbsp;decrypt", "&gt;O9&lt;/span&gt;&amp;nbsp;decrypt", 1)), "'O9' (edge 'o3') is missing from the steps panel", ()),
+        ("same step on two edges", with_example_flow(ok, lambda p: p.replace("&gt;O3&lt;/span&gt;&amp;nbsp;decrypt", "&gt;O2&lt;/span&gt;&amp;nbsp;decrypt", 1)), "used on two edges", ()),
+        ("too few numbered steps", with_example_flow(ok, lambda p: re.sub(r'(<mxCell id="(?!r1"|r2"|f-)[a-z]\d" edge="1".*?value=")[^"]*(")', r"\1\2", p, flags=re.S)), "numbered steps", ()),
+        ("edge leaves an icon through its bottom", with_example_flow(ok, lambda p: p.replace("exitX=1;exitY=0.8;", "exitX=0.5;exitY=1;", 1)), "through its bottom", ()),
+        ("node outside every track strip", with_example_flow(ok, lambda p: set_geom(p, "f-users", y=40)), "not inside any track strip", ()),
+        ("track strip drawn over the nodes", with_example_flow(ok, lambda p: p.replace("</root>", re.search(r'        <mxCell id="f-track-ops".*?</mxCell>\n', p, re.S).group(0) + "      </root>", 1).replace(re.search(r'        <mxCell id="f-track-ops".*?</mxCell>\n', p, re.S).group(0), "", 1)), "must come before", ()),
+    ]
+    cases += [
+        ("serverless stage-group archetype (no VPC) passes", stage_groups(full), None, ()),
+        ("WAF inside a stage group fails", add_icon(stage_groups(full), i="waf", p="g-compute", l="AWS WAF", f="#DD344C", r="waf", x=70, y=280), "WAF 'waf' has parent 'g-compute'", ()),
     ]
     nv = no_entry(SKEL)          # VPC container kept, no IGW/ALB, no ECS tasks
     cases += [

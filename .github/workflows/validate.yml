@@ -5,6 +5,7 @@ on:
     branches: [main, 'fix/**', 'feature/**']
     paths:
       - '.kiro/skills/arch-diagram/references/skeleton-3az.drawio.xml'
+      - '.kiro/skills/arch-diagram/references/example-flow.drawio.xml'
       - '.kiro/scripts/validate-drawio.py'
       - '.kiro/scripts/test-validator.py'
       - '.github/workflows/validate.yml'
@@ -30,6 +31,8 @@ jobs:
         run: |
           echo "=== Validating canonical skeleton ==="
           python3 .kiro/scripts/validate-drawio.py .kiro/skills/arch-diagram/references/skeleton-3az.drawio.xml
+          echo "=== Validating worked Flow example ==="
+          python3 .kiro/scripts/validate-drawio.py .kiro/skills/arch-diagram/references/example-flow.drawio.xml
 
       - name: Validator regression tests
         run: python3 .kiro/scripts/test-validator.py
@@ -55,8 +58,9 @@ jobs:
       - name: Render skeleton pages to PNG
         run: |
           mkdir -p render
-          for page in 0 1; do
-            docker run --rm -w /data -v "$(pwd)":/data rlespinasse/drawio-desktop-headless \
+          # drawio-desktop >= 27 numbers pages from 1; Electron needs a larger /dev/shm in Docker
+          for page in 1 2; do
+            docker run --rm --shm-size=1g -w /data -v "$(pwd)":/data rlespinasse/drawio-desktop-headless \
               -x -f png -p $page -o render/skeleton-page-$page.png \
               .kiro/skills/arch-diagram/references/skeleton-3az.drawio.xml
           done
