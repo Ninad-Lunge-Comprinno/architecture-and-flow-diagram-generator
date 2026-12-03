@@ -1,6 +1,6 @@
 # House Style
 
-Conventions derived from validated working outputs and the
+Conventions derived from reviewed working outputs and the
 Comprinno Architecture Template. Follow these rules exactly — do not scale
 coordinates or change values unless the rule explicitly permits it.
 
@@ -115,8 +115,8 @@ parent=1 (root)
 
 **Critical rules:**
 - The hierarchy is **nested and scope is the parent chain**: regional services `parent=region`, global services
-  `parent=cloud`, the VPC is a child of the Region. Do not flatten it (the validator also checks scope by absolute
-  position, so a mis-framed child fails).
+  `parent=cloud`, the VPC is a child of the Region. Do not flatten it (scope is also judged by absolute position, so a
+  mis-framed child is wrong even with the right parent).
 - Compute icons inside subnets have `parent` set to the subnet cell.
 - Compute icons (tasks) inside cluster lanes have `parent` set to the lane cell.
 - **All edges have `parent="1"`** (root) — never parent an edge to a container.
@@ -288,7 +288,7 @@ the edge carries, the line pattern says how (style strings in the cheatsheet, "E
 Every edge: `strokeWidth=3` (dotted 2), `rounded=1;arcSize=16`, `endArrow=block`, `jumpStyle=arc` so crossings hop.
 Labels are pills: an **outline tag** on the Architecture page (`HTTPS`, `SQL`, `pull`) and a **filled step pill** plus
 a verb phrase on the Flow page. No edge leaves or enters an icon through its bottom (its label is there); no edge runs
-through another icon or label (validator-enforced). Use `<Array as="points">` with absolute coordinates.
+through another icon or label. Use `<Array as="points">` with absolute coordinates.
 
 ---
 
@@ -346,7 +346,7 @@ The Flow page is designed in `flow-design.md` (tracks, pattern library, detail c
 numbers in the cheatsheet, "Flow page (v2)". In short:
 
 - **Flat**: every node and edge is `parent="1"` with absolute coordinates; the `f-cloud`, `f-region`, `f-vpc` scope
-  boxes are decorative (`container=0`). Each node sits in the box of its AWS scope (validator checks by position).
+  boxes are decorative (`container=0`). Each node sits in the box of its AWS scope (judge it by position).
 - **Tracks**: tinted full-width strips (`f-track-<name>`) with a vertical label pill, one per journey type, in a
   fixed order top → bottom: ops, delivery, pipeline, ai, async, **request (bottom)**. Columns are scope; rows are
   tracks. The VPC box spans only the tracks that hold VPC-bound nodes (down to request).

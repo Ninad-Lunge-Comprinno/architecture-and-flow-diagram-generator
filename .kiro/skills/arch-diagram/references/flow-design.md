@@ -2,7 +2,7 @@
 
 The Flow page explains **how the system behaves**: who calls what, in which order, synchronously or not, with
 which protocol and credentials. A Flow page that is one row of icons with five arrows is a failure even when it
-validates. Every system has a different set of journeys, so every Flow page should look different.
+looks tidy. Every system has a different set of journeys, so every Flow page should look different.
 
 Geometry (grid, slots, channels, panel sizes) lives in `coords-cheatsheet.md`, "Flow page (v2)". This file
 holds the design rules and the pattern library. The worked example is `example-flow.drawio.xml`. Read it once
@@ -74,11 +74,11 @@ Walk the request like a packet and list every hop that a reviewer would ask abou
    data.
 8. **Ops**: secrets fetch, KMS decrypt, logs/metrics/traces, audit (one edge per concern, not one per service).
 
-A typical web system lands at **10–20 steps**. The validator requires at least 6 numbered steps.
+A typical web system lands at **10–20 steps**. Never fewer than 6 numbered steps.
 
 Each steps-panel row has four parts:
 - **Hop**: `Source → Target`, using the node names as they appear on the canvas.
-- **What happens**: one line (≤ 80 characters, validator-enforced) that says *what* and *why*, e.g. "On a cache miss or write:
+- **What happens**: one line (≤ 80 characters) that says *what* and *why*, e.g. "On a cache miss or write:
   SQL transaction on the writer endpoint."
 - **Protocol**: the protocol/port or API call, e.g. `HTTPS 443`, `PostgreSQL 5432`, `SendMessage`,
   `kms:Decrypt`.
@@ -127,7 +127,7 @@ They cross the CI/CD track; crossings hop (`jumpStyle=arc`).
 
 Labels sit under icons, so the bottom of an icon is off-limits.
 
-1. **Never exit or enter through the bottom of an icon** (`exitY=1` / `entryY=1` on an icon fails the validator).
+1. **Never exit or enter through the bottom of an icon** (`exitY=1` / `entryY=1` on an icon is never allowed).
    Use left, right or top. The VPC box and the actor/external cards are exempt.
 2. **Horizontal edges between nodes in the same row are straight**: equal y-centres, `exitY` = `entryY`.
 3. **Vertical travel happens in gap channels**: each 160 px column gap has a near channel and a far channel
@@ -137,7 +137,7 @@ Labels sit under icons, so the bottom of an icon is off-limits.
 5. **Request and response between the same pair** run as two parallel lines (ports 0.3 and 0.75) with the
    labels pushed apart (`mxGeometry x="-0.35"` and `x="0.35"`).
 6. **Keep a column clear** in any row a vertical channel or edge passes through. **No edge may run through an
-   icon or the label under it** (validator: `runs through`). If two edges must cross, move a node first; a
+   icon or the label under it** (trace the edge's points against the icon boxes). If two edges must cross, move a node first; a
    remaining crossing hops (`jumpStyle=arc`).
 7. Edges stay ≥ 30 px from container borders except where they cross them.
 

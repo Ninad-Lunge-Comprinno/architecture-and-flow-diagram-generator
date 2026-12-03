@@ -30,7 +30,7 @@
     icons in subnets: w=120 h=120, y=65, x=centred
     igw: x=-60 y=650 (child of vpc)      alb: x=160 y=650 (child of vpc)
   If the subnet columns change (2-icon subnet, dual lanes, ...) recompute the five container widths with the
-  wrap rule and RE-CENTRE the regional row and global band (validate-drawio.py enforces both).
+  wrap rule and RE-CENTRE every service-band card row (recompute both in the self-review).
 
   SUBNET COLUMNS (relative to AZ): public x=35 | 40 | app | 40 | db   (x = previous right edge + 40)
     Width by icon count: 1 icon w=300, 2 icons w=380, 3 icons w=520.

@@ -6,8 +6,8 @@
 > - **Constants** — fixed dimensions that define the scale. Copy verbatim.
 > - **Formulas / presets** — computed from the constants. Never copy another diagram's output; use a
 >   preset below or recompute.
-> - `validate-drawio.py` enforces the wrap rule, centred rows, subnet columns, lane gaps, straight edges and
->   scope boxes, so a wrong number fails the run instead of shipping.
+> - Recompute every number in the self-review (SKILL.md step 8): wrap rule, centred card rows, subnet columns,
+>   lane gaps, straight edges and scope boxes. A wrong number is a visible defect.
 
 ## The six rules
 
@@ -194,7 +194,7 @@ lane_h = (az3_y + 50 + 250 − 20) − lane_y = 1110   [N=3]
   `app_w = 535`); dual lanes 240 each (`app_w = 2×240 + 20 + 55 = 555`).
 - **Node groups:** to separate node groups in one EKS/ECS lane, add dashed Auto Scaling group boxes
   (`group_auto_scaling_group`, house-style §6) as children of the lane, one stripe per group, and parent the task icons to
-  the group (the validator accepts a node group nested in a lane as a task parent). Leave ~40px under the group header.
+  the group (a node group nested in a lane is a valid task parent). Leave ~40px under the group header.
 - **Tasks are children of the lane (or of a node group inside it)** (`parent=<lane id>`): `task_x = (lane_w − 120)/2` (single 90, dual 60),
   `task_y = az_y + 175 − 60 − lane_y` → 25 / 485 / 945. Keep the AWS Fargate stencil; do not draw arrows between replicas.
 - **Dual-lane label clearance:** add +60 to `task_y` (85 / 545 / 1005) **only when the lane label wraps** (label
@@ -211,7 +211,7 @@ fontSize=14; spacingLeft=55; align=left; strokeWidth=3
 
 ---
 
-### Straight edges (lane → database, validator-enforced, |dy| ≤ 2px)
+### Straight edges (lane → database, |dy| ≤ 2px)
 
 ```
 exitY = (db_abs_y_centre − lane_abs_top) / lane_h          # use 3 DECIMALS: 0.077, 0.491, 0.905
@@ -234,7 +234,7 @@ enter the lane at `entryY = (gap_y_vpc − lane_y) / lane_h` (3 decimals; 0.279 
 
 **Replication routing:** leave the primary's **right** side (`exitX=1 exitY=0.5`), run down a channel 30px right of
 the DB icons (`x = icon_abs_right + 30`, still inside the db subnet column), enter each replica's **right** side
-(`entryX=1 entryY=0.5`). Never through the bottom of an icon: its label is there (validator: bottom ports).
+(`entryX=1 entryY=0.5`). Never through the bottom of an icon: its label is there.
 
 Everything else (SQS, SNS, MSK, Bedrock, Transcribe, S3 data access, Secrets Manager, CloudWatch, KMS, Lambda
 invocations, Route 53, WAF) is a **Flow-page** edge. All edges `parent="1"`.
@@ -333,7 +333,7 @@ All edges: `parent="1"` (root). No `whiteSpace=wrap` on edges.
 
 Design rules and patterns: `flow-design.md`. Worked example: `example-flow.drawio.xml`. Every cell is
 `parent="1"` with absolute coordinates; the Cloud / Region / VPC boxes are decorative (`container=0`) and never
-parents. `validate-drawio.py` checks scope by position, track membership, the steps panel and the step pills.
+parents. In the self-review, check scope by position, track membership, the steps panel and the step pills.
 
 **Inputs:** `g` = number of global columns (0–2), `nv` = VPC columns, `nr` = regional columns right of the VPC,
 the ordered tracks with their row count (1 or 2), and the contiguous VPC tracks `a..b`.
@@ -382,8 +382,8 @@ border        x = 0, y = 0, w = border_w, h = end + 80 + steps_h + 40   (panel b
 ```
 
 **Z-order:** border → track strips + pills → logo, title → scope boxes → nodes → edges → steps panels, legend.
-The validator fails a filled cell that covers earlier content, an edge that runs through an icon or its label, and a
-port on the bottom of an icon.
+Self-review: no filled cell covering earlier content, no edge running through an icon or its label, no port on the
+bottom of an icon.
 
 **Preset F1 (shipped skeleton):** g = 1, nv = 3, nr = 2, tracks `ops` (1 row) over `request` (2 rows, VPC).
 region_x 600, vpc_x 660, x_k = 720 / 1000 / 1280 | 1560 / 1840, gx_0 = 380. Boxes: cloud 320,230,1760×1000;
@@ -414,7 +414,7 @@ request(2, VPC): gx = 380 / 660, region_x 880, x_k = 1000 / 1280 / 1560 | 1840.
 ```
 
 (escape it in the XML attribute: `&lt;span style=&quot;…&quot;&gt;3&lt;/span&gt;&amp;nbsp;route`). The steps panel
-uses the same pill in its first column, so the validator can match edges and rows.
+uses the same pill in its first column, so edges and rows match one-to-one.
 
 **Node label (two lines):** `<b>Orders API</b><br><font style="font-size:14px;" color="#6B7280">ECS Fargate</font>`;
 icon style as usual with `labelWidth=170;spacingTop=4`.
@@ -448,8 +448,8 @@ No `whiteSpace=wrap` on edges: it wraps labels word by word.
 ## Legend (both pages — one component)
 
 A white card with **real line samples** (short edges with the exact style of the kinds drawn) and text, top right
-on both pages. Ids: `legend*` on the Architecture page, `f-legend*` on Flow pages (the validator ignores legend
-parts when counting edges).
+on both pages. Ids: `legend*` on the Architecture page, `f-legend*` on Flow pages (legend parts are decoration, not
+architecture edges).
 
 ```
 card     id legend | f-legend, x0 = border_w − 40 − w, y0 = 30, w = 32 + 280·columns, h = 92 + 28·(rows − 1)
@@ -470,8 +470,7 @@ Production`. Title cell `w = 760`.
 
 ## Architecture archetypes without AZ rows (stage groups)
 
-Use when the design has no AZ-replicated VPC tier (serverless, managed services, data pipelines). The validator's
-wrap/lane checks only apply when `az1` exists; scope checks still apply. The service band stays on top (cards).
+Use when the design has no AZ-replicated VPC tier (serverless, managed services, data pipelines). The wrap and lane rules only apply when there are AZ rows; scope rules still apply. The service band stays on top (cards).
 
 ```
 stage group   parent = region, x_0 = 85, y = 300 + 240·(band rows − 1), gap 100 between groups (arrows and labels live there)

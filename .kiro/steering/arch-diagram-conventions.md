@@ -17,23 +17,22 @@ editable Draw.io file with one architecture page and one primary flow page; do n
 5. `diagram examples/Comprinno Architecture Template.drawio.xml` — visual style reference only. Do not copy its
    coordinates, topology, AZ count, service inventory or metadata.
 
-Any recent validated output in `outputs/` can serve as a local reference (untracked, not in the repo).
+Any recent reviewed output in `outputs/` can serve as a local reference (untracked, not in the repo).
 
 ## Non-negotiables
 
-`SKILL.md` lists seven rules the validator enforces (service band cards, shared legend with line samples, one edge
+`SKILL.md` lists seven non-negotiables (service band cards, shared legend with line samples, one edge
 family, fixed Flow track order with request at the bottom, explicit Flow ports, no overlaps / hidden content,
 steps panels sized to content). Build them in from the start; copy the look from
 `references/example-architecture.drawio.xml` and `references/example-flow.drawio.xml`.
 
-## Quality gate
+## Quality gate — you are the reviewer
 
-After saving a diagram run `python3 .kiro/scripts/validate-drawio.py outputs/<project>/<file>.drawio.xml`, fix
-every issue and re-run until it prints `PASS`, and paste the **raw output** in the delivery summary. The validator
-enforces the wrap rule, centred rows, subnet columns, lane gaps, straight edges, scope boxes, stencil names and the
-flat Flow layout. Use `--allow scenario-b` only for a known false positive (Scenario B-VPC with Public IPv4 /
-Data Transfer lines the validator cannot see) and name the reason in the summary. Never edit the validator to
-make a diagram pass.
+There is no script or validator: diagrams are steered by these Markdown files and checked by your own reasoning.
+Before saving, re-read the XML you wrote and run the self-review in `SKILL.md` step 8 (inventory, geometry,
+z-order, edges, legend, Flow, checklist). Recompute every number from the cheatsheet formulas rather than trusting
+what you wrote, trace each edge's absolute points against the icon boxes, and fix every finding. Report in the
+delivery summary what you checked and anything you could not verify.
 
 ## Layout rules that commonly fail
 
@@ -86,7 +85,7 @@ make a diagram pass.
   services in the `glb-global` card. Cards 30px apart, each row centred; a new row moves the VPC down 240
   (cheatsheet "Service band"). Never drop services to save space.
 - **Z-order:** siblings paint in file order. Write the AZ cells before cluster lanes, badges and anything else that
-  overlays them; the validator fails a filled container that covers earlier content.
+  overlays them; a filled container written later covers earlier content.
 - **One designer, two pages:** same title block and context line, same legend component (real line samples,
   top right), same palette, same two-line labels, same 3px rounded lines with arc jumps and pill labels.
 - **S3 placement:** S3 as a CloudFront static-site origin goes in the `glb-global` card. S3 as the primary
@@ -112,7 +111,7 @@ make a diagram pass.
   Architecture page shows where services are deployed, not how they communicate.
 - Connect the load balancer to the **lane border**, not to each task, and the cluster to the **primary database only**.
 - **Straight edges:** nodes joined by a horizontal edge share the identical y-centre; lane → DB `exitY` uses three
-  decimals (the validator fails any jog over 2px).
+  decimals (a jog over 2px is a visible kink).
 - **Inbound path without CloudFront:** `Users → IGW → ALB`, straight, no waypoints. No global-band icon may sit on
   that line; keep global icons in the band.
 - Baseline edges (ECR, Secrets) source the **lane border**, never a task icon, and end on the **card** that holds
@@ -153,13 +152,13 @@ from the cheatsheet "Flow page (v2)".
 - **Read every group before building.** One workload can be split across several top-level groups; AI/ML,
   monitoring and networking lines often live only in a secondary group. Enumerate the union of services, then diff
   the final icon set against it: every service is drawn or skipped with a stated reason (EBS via its host; Public
-  IPv4 / Data Transfer as billing-only lines). Omission produces no validator error — this diff is the only guard.
+  IPv4 / Data Transfer as billing-only lines). Omission is easy to miss — this diff is the only guard.
 - Model the **AWS target** service (the `Service Name` field), not the Azure/external name in a description; map a
   non-AWS line (e.g. "OpenAI/GPT") to its AWS-native stand-in (Amazon Bedrock) and note the substitution.
 
 ## Workflow
 
 For the prompt-based workflow, use Kiro's reasoning to create editable Draw.io XML directly from the requirements
-and references. There is no generator: the only script is `validate-drawio.py` (plus its regression test). A
+and references. There is no generator and no script of any kind: Kiro reasons, writes the XML and reviews it itself. A
 supplied YAML spec is a topology source, not a required intermediate format. Use MCP tools only when already
 configured and useful for AWS fact checks or native Draw.io editing; never assume an MCP is available.

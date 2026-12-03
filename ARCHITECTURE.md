@@ -6,9 +6,9 @@ Markdown steering files and visual references. This document covers the agent
 workflow, the house-style rules the agent applies, the emitted draw.io XML
 structure, and how the agent self-checks its output.
 
-A Python validator (`.kiro/scripts/validate-drawio.py`) checks generated diagrams
-for structural issues. The agent runs it automatically as the last step of its
-workflow, and CI runs it on every push.
+There is no code in the loop: no generator, no layout engine and no validator.
+The agent reasons from the Markdown rules and reviews its own XML before saving
+(SKILL.md step 8).
 
 ---
 
@@ -72,8 +72,8 @@ sources (most authoritative first):
 | `.kiro/skills/arch-diagram/references/skeleton-3az.drawio.xml` | Starting skeleton (preset D1: 3-AZ three-tier, single lane) — copy it |
 | `.kiro/skills/arch-diagram/references/house-style.md` | Hierarchy, container styles, colours, edge rules, visual language (no numbers) |
 | `.kiro/skills/arch-diagram/references/flow-design.md` | Flow page design: tracks, pattern library, detail checklist, ports and channels |
-| `.kiro/skills/arch-diagram/references/example-flow.drawio.xml` | Worked Flow example (validated) — look and density reference, not a topology |
-| `.kiro/skills/arch-diagram/references/example-architecture.drawio.xml` | Worked Architecture example (validated) — service band, z-order, routing, legend |
+| `.kiro/skills/arch-diagram/references/example-flow.drawio.xml` | Worked Flow example (reviewed) — look and density reference, not a topology |
+| `.kiro/skills/arch-diagram/references/example-architecture.drawio.xml` | Worked Architecture example (reviewed) — service band, z-order, routing, legend |
 | `.kiro/skills/arch-diagram/references/shapes-*.md` | AWS / Azure / GCP stencil catalogs |
 | `.kiro/steering/arch-diagram-conventions.md` | Always-on rules (no numbers; points to the cheatsheet) |
 | `diagram examples/Comprinno Architecture Template.drawio.xml` | Visual reference only — never copy its coordinates or topology |
@@ -117,8 +117,8 @@ Key placement rules the agent enforces (from the conventions file):
 ## 4. Geometry — reasoned, not computed by code
 
 The agent applies house-style constants and derives positions with the formulas and presets in
-`coords-cheatsheet.md`. They are applied by hand in the XML, not produced by a layout engine, and
-`validate-drawio.py` checks them. The core ideas:
+`coords-cheatsheet.md`. They are applied by hand in the XML, not produced by a layout engine, and the agent
+recomputes them in its self-review. The core ideas:
 
 - **Wrap rule:** containers always wrap their content — `az_w = content_right + 40`, `vpc_w = 520 + az_w + 65`,
   `region_w = 85 + vpc_w + 85`, `cloud_w = 247 + region_w + 85`, `border_w = 260 + cloud_w + 113` — and the regional
@@ -205,9 +205,8 @@ To add a service, add a row to the relevant `shapes-*.md` catalog.
 
 ## 7. Self-checks before delivery
 
-There is no generator. Structure is checked by `.kiro/scripts/validate-drawio.py` (run by the agent through a
-restricted `shell` permission and by CI, with `test-validator.py` as its regression test). The agent additionally
-reviews against the house-style rules before delivering:
+There is no generator and no validator. Before delivering, the agent re-reads the XML it wrote and reviews it
+against the house-style rules (SKILL.md step 8):
 
 | Check | What it confirms |
 |---|---|
@@ -220,8 +219,8 @@ reviews against the house-style rules before delivering:
 
 Deliverables are one editable `.drawio.xml` with one Architecture page and one
 Flow page. The Flow page is organised in tracks (request, async, pipeline, AI/ML,
-CI/CD, ops) with numbered steps and a steps panel; the validator enforces track
-membership, a legend, at least 6 numbered steps, a one-to-one match between edge
-step pills and panel rows, and no edge ports on the bottom of an icon (labels). On both pages it also fails an
-edge that runs through an icon or its label, and a filled container drawn over earlier content (z-order).
+CI/CD, ops) with numbered steps and a steps panel; the self-review confirms track
+membership, the legend, at least 6 numbered steps, a one-to-one match between edge
+step pills and panel rows, and no edge ports on the bottom of an icon (labels). On both pages it also confirms
+that no edge runs through an icon or its label and no filled container is drawn over earlier content (z-order).
 Extra `Flow – <Journey>` pages are added only when requested or clearly needed.

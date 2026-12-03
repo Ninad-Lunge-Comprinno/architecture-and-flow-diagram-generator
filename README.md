@@ -9,13 +9,10 @@ Diagrams are authored directly by Kiro's reasoning — no code is run at
 generation time. The agent reads the requirements, references, and template,
 then writes valid Draw.io XML.
 
-**Validation:** A Python validator (`.kiro/scripts/validate-drawio.py`) checks
-generated diagrams for structural issues. The agent runs it automatically as the
-last step of its workflow (step 8 in SKILL.md), and CI runs it on every push.
-To run it manually:
-```bash
-python3 .kiro/scripts/validate-drawio.py outputs/<project>/<project>.drawio.xml
-```
+**Review:** there are no scripts. The agent is steered entirely by Markdown
+(SKILL.md, steering, references) and reviews its own XML before saving: it
+re-reads the file and works through the self-review in SKILL.md step 8
+(inventory, geometry, z-order, edge routing, legend, Flow checks).
 
 ## Repository layout
 
@@ -66,14 +63,9 @@ The agent is steered entirely through Markdown files. When you open the
    that describes every hop (what happens, protocol, sync vs async).
 4. The result is saved to `outputs/<project-slug>/<project>.drawio.xml`.
 
-No generator and no intermediate spec. The only code is the structural validator
-`.kiro/scripts/validate-drawio.py` (run by the agent after saving, and by CI) and its regression test
-`.kiro/scripts/test-validator.py`:
-
-```
-python3 .kiro/scripts/validate-drawio.py outputs/<project-slug>/<project>.drawio.xml
-python3 .kiro/scripts/test-validator.py
-```
+No generator, no intermediate spec and no validator: the repository contains no
+code. Quality comes from the rules in the Markdown files, the skeleton and the two
+worked examples, and the agent's own self-review.
 
 ---
 

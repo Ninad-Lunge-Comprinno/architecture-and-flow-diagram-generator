@@ -36,7 +36,7 @@
 
 
 Service keys usable in architecture diagrams under `provider: aws`. This is the
-canonical reference for AWS service stencils. The validator uses this table to
+canonical reference for AWS service stencils. Use this table to
 check that all icons reference valid stencils.
 
 > **Adding a new service:** Add a row to the table below. The stencil name must
@@ -200,4 +200,4 @@ check that all icons reference valid stencils.
 1. Add a row to the table above with: key, category, fill color, stencil, and default label
 2. The stencil must be a valid `mxgraph.aws4.*` shape from the draw.io AWS 2020 icon set
 3. Test by placing the icon in a diagram — if it renders as a broken image, the stencil name is wrong
-4. Run the validator: `python3 .kiro/scripts/validate-drawio.py <your-diagram.drawio.xml>`
+4. Open the diagram in draw.io and confirm the icon renders (a blank box means a wrong stencil name)

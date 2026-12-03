@@ -24,10 +24,10 @@ Up to five tracks fit on the Flow page. Add an extra page `Flow – <Journey>`
 only when the user asks for more flows or a second journey is as important as
 the first and does not fit; ask before adding one.
 
-## Non-negotiables (the validator rejects the file otherwise)
+## Non-negotiables
 
-Your diagram is not finished until `validate-drawio.py` prints `PASS`. It enforces these, so build them in from
-the start instead of fixing them afterwards:
+There is no script to catch mistakes: you are the reviewer. Build these in from the start, then prove each one in
+the self-review (step 8) before you save:
 
 1. **Service band** — every regional / global service icon sits in a category card (`svc-*` in the Region,
    `glb-global` in the Cloud). No icon directly in the Region or Cloud (CloudFront inline is the only exception).
@@ -208,7 +208,7 @@ decorative, inferred, and all-to-all arrows.
 > - Recomputing precomputed values — use the ⚡ lookup table in `coords-cheatsheet.md` directly.
 > - Multiple stencil-lookup round-trips — use the ⚡ quick table at the top of `shapes-aws.md`.
 > - Writing XML in many small chunks — write Architecture page in ≤2 write calls, Flow in 1.
-> - Running 4 separate validation shells — use `validate-drawio.py` once at the end.
+> - Reviewing piecemeal — do the self-review (step 8) once, against the finished XML.
 
 1. Copy `references/skeleton-3az.drawio.xml` to the output path. The skeleton is
    committed at `.kiro/skills/arch-diagram/references/skeleton-3az.drawio.xml`. If
@@ -226,24 +226,33 @@ decorative, inferred, and all-to-all arrows.
    fill in `resIcon` and `fillColor` from the cheatsheet).
 5. If compute spans AZ rows, uncomment the cluster lane block and fill in the
    lane label and task icon stencil. **Keep the lane block after the AZ cells** — siblings paint in file order and
-   the filled subnets would hide an earlier lane (validator: `covers it`). Task labels stay one line.
+   the filled subnets would hide an earlier lane. Task labels stay one line.
 6. Add edges (all `parent="1"`) with the **semantic edge styles** (cheatsheet "Edge styles"), and keep only
    the legend rows for the edge kinds you drew. Fill in the title context line.
 7. Build the Flow page from `references/flow-design.md` (read `references/example-flow.drawio.xml` once for
    look and routing): pick the tracks, place nodes on the column × track grid (cheatsheet "Flow page (v2)"),
    draw each step with its pill, write one steps-panel row per step, list the tracks in the legend. Walk the
    detail checklist (flow-design §3) for every track before saving.
-8. Run the validator before finalizing (the agent's `shell` tool is allowed to run exactly this command):
-   ```
-   python3 .kiro/scripts/validate-drawio.py <output-file.drawio.xml>
-   ```
-   Fix every issue and re-run until it prints `PASS`; paste the raw output in the delivery summary. For a known
-   Scenario B-VPC false positive re-run with `--allow scenario-b` and state the reason. CI also runs the
-   validator and its regression test.
+8. **Self-review the written XML** (re-read the file; do not review from memory). Work through these passes in
+   order and fix every finding before saving:
+   - **Inventory** — list every icon with its parent chain; each sits in the container of its scope
+     (subnet / lane / card / region / cloud); no service icon directly in the Region or Cloud.
+   - **Geometry** — recompute the wrap rule, card widths (`68 + 160·n`), card-row centring, lane gaps and the
+     VPC y from the cheatsheet formulas and compare with the numbers you wrote.
+   - **Z-order** — in document order, every lane/badge comes after the AZ cells; nothing filled is written after
+     something it overlaps.
+   - **Edges** — for every edge write down its absolute points (exit port, waypoints, entry port) and check that
+     no segment crosses another icon's box or the ~44px label area under it, no port is on an icon's bottom,
+     straight edges have equal y-centres, colours and style come from the edge family.
+   - **Legend** — lists exactly the edge colours drawn, sits top right.
+   - **Flow** — tracks in the fixed order, every edge has ports and a unique step pill, every pill has one panel
+     row (≤ 80 chars), panel height = `60 + 32·headers + 29·steps`, border 40px below the panels.
+   - **Checklist** — walk the pre-save checklist below.
+   In the delivery summary, list what you checked and anything you could not verify.
 
 Do not write the container frame, logo, title block, legend, or service band
 from scratch — they are already in the skeleton with the correct values. Read
-`references/example-architecture.drawio.xml` once for a filled, validated
+`references/example-architecture.drawio.xml` once for a filled, reviewed
 Architecture page (two card rows, lane after the AZs, replication channel, ECR
 pull ending on its card) — copy its look, never its services.
 
@@ -272,7 +281,7 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
    reason** in the delivery summary. Services legitimately skipped: attached storage
    shown via its host (EBS → shown via EC2/EKS), and billing-only lines with no
    drawable service (Public IPv4, Data Transfer). Everything else must appear.
-   Omission produces no validator error — this manual diff is the only guard.
+   Omission is easy to miss — this manual diff is the only guard.
 
 ---
 
@@ -343,7 +352,7 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
     **Wrap rule (containers wrap their content):** `az_w = content_right + 40`, then
     `vpc_w = 520 + az_w + 65`, `region_w = 85 + vpc_w + 85`, `cloud_w = 247 + region_w + 85`,
     `border_w = 260 + cloud_w + 113`. No threshold and no proportional scaling. Presets D1/D2/D3 are in the
-    cheatsheet; the validator enforces the rule.
+    cheatsheet; recompute it in the self-review.
     
 15. **Cluster lane geometry** — lane `parent=vpc`, renders **inside the app-subnet column** with a 35px left /
     20px right gap (`app_w = lane_w + 55`; dual lanes 240 each, 20px apart). Values depend on the public-subnet
@@ -357,7 +366,7 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
 16. **IGW placement** — vpc-relative `x=-60 y=650`. Straddles the VPC left border.
 17. **Service band** — regional services in category cards (`svc-*`), global ones in `glb-global`; card
     `w = 68 + 160·n`, icons at `x = 72 + 160·k, y = 25`; cards 30px apart; every row centred; rows at
-    `y = 40 + 240·r`; VPC `y = 300 + 240·(rows − 1)`. Validator checks all of it.
+    `y = 40 + 240·r`; VPC `y = 300 + 240·(rows − 1)`. Recompute all of it in the self-review.
 18. **WAF placement** — by scope, **no edge on the Architecture page**. Fronting CloudFront: `glb-global` card.
     Fronting an ALB / API Gateway: `svc-ops` card. Never `parent=1`, never inside
     the VPC. The WAF → target association is a dashed "inspect" edge on the Flow page.
@@ -419,11 +428,10 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
     the identical exit point to adjacent icons.
 29b. **No bottom ports, no collisions, no hidden content** — no edge leaves or enters an icon through its bottom
     (label); no edge runs through another icon or its label; replication runs primary right side → channel 30px
-    right → replica right side; no filled container drawn over earlier content. Validator: `through its bottom`,
-    `runs through`, `covers it`.
+    right → replica right side; no filled container drawn over earlier content (self-review "Edges" and "Z-order" passes).
 30. **EKS/ECS→DB exitY** — use `(db_abs_yc − lane_abs_top) / lane_h` to **three decimals**
-    (0.077 / 0.491 / 0.905 at default scale), not 0.5. The line must be straight: the validator fails any jog
-    over 2px.
+    (0.077 / 0.491 / 0.905 at default scale), not 0.5. The line must be straight: any jog
+    over 2px is a visible kink.
 31. **Edge density** — prefer ≤8 edges on the architecture page. Decorative or
     all-to-all arrows make the diagram unreadable. Remove non-essential edges before
     adding new ones.
@@ -452,7 +460,7 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
     edges use gap-channel waypoints; **no port on the bottom of an icon; no edge through an icon or its label**
     (remaining crossings hop with `jumpStyle=arc`).
 37. **Steps** — every edge has a unique step pill and a ≤ 3-word label; the steps panel has exactly one row per
-    pill (hop · what happens · protocol); a detailed flow has 10–20 steps (validator minimum 6). Solid = sync,
+    pill (hop · what happens · protocol); a detailed flow has 10–20 steps (never fewer than 6). Solid = sync,
     dashed = async/deploy, dotted = control/DNS/response.
 38. **Depth** — for each track: entry (DNS, edge, WAF, TLS), identity (where tokens are issued/validated),
     routing, business calls, data (cache hit/miss, writer/reader), async side effects (retries/DLQ in text),
@@ -477,7 +485,7 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
 
 If any check fails, fix the specific cell(s) before saving. Report preview status
 accurately: if a rendering tool was used, state what was checked; if not, state
-"no rendering performed". Always include the validator's raw output.
+"no rendering performed". Always list what the self-review checked.
 
 Save the result to the requested output path.
 
@@ -565,7 +573,7 @@ Before placing any icon, check:
     └── Move icon to different row, or reroute edge with waypoints
 ```
 
-## Validation scenarios
+## Review scenarios
 
 Before saving, verify the generated diagram against the applicable scenario:
 
@@ -602,10 +610,9 @@ proof the VPC is real, not invented:
 - VPC Endpoints / PrivateLink, or an explicitly VPC-attached Lambda.
 In this case: keep the VPC, place VPC-attached Lambda inside app subnets
 (`parent=appN`), NAT Gateway in public subnets, and keep db subnets even if
-empty. The validator's "Scenario B" rule is a heuristic that cannot see the
-source; when a NAT Gateway / Public IPv4 / Data Transfer is present, its
-warning is a known false positive — do NOT remove the VPC to silence it.
-Re-run the validator with `--allow scenario-b` and note the reason in the delivery summary instead.
+empty. "Lambda does not need a VPC" (Scenario B) does not apply here: when a
+NAT Gateway / Public IPv4 / Data Transfer line is present, the VPC is real — do
+NOT remove it. Note the evidence in the delivery summary.
 
 **Scenario C — CloudFront + private S3 origin**
 - S3 appears as a CloudFront origin in the cloud band (not as a public bucket).
