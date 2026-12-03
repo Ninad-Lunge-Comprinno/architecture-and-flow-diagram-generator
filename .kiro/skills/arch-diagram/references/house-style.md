@@ -306,7 +306,8 @@ through another icon or label. Use `<Array as="points">` with absolute coordinat
 | DB subnet | inside AZ db-subnet container | RDS, Aurora, ElastiCache |
 | Compute lane × AZ | inside lane container | EC2, Fargate |
 | Outside AWS | root (parent=1) | Users (left of the cloud) |
-| External systems / other accounts | `ext-*` cards and `group_account` boxes, parent 1, right of the cloud | GitHub, SaaS, on-prem, customer accounts |
+| Source repo / external CI | `ext-<name>` logo icon (`shapes-thirdparty.md`), parent 1, **left of the cloud**, level with the CI/CD card, edge into the pipeline | GitHub, GitLab, Bitbucket, Jenkins |
+| Other external systems / other accounts | `Third-party` card of logo icons and `group_account` boxes, parent 1, right of the cloud | SaaS, payments, chat, on-prem, customer accounts |
 
 **Placement rules:**
 - Users render **outside** the AWS Cloud container — parent=1, to the left.
@@ -366,9 +367,13 @@ numbers in the cheatsheet, "Flow page (v2)". In short:
 ## 12. What the architecture page must NOT do
 
 - Do not leave containers at stale default widths — they always wrap their content (wrap rule in the cheatsheet,
-  `az_w = content_right + 40` and the fixed insets), and every service-band card row is re-centred after every
-  change. No proportional scaling.
+  `az_w = content_right + 40` and the fixed insets), and every service-band card row stays left-aligned at the
+  VPC's left edge. No proportional scaling.
 - Do not lay regional services out as one long flat row: group them in category cards (service band).
+- Do not centre card rows or put a card's name in a vertical pill on its left: the name is a horizontal pill at the
+  top-left and the rows share the VPC's left edge (reference: Tevico diagram).
+- Do not draw an external system as an empty or dashed box: use its draw.io logo (`shapes-thirdparty.md`), and
+  connect it (a source repo → the pipeline).
 - Do not write a cluster lane (or anything that overlays the AZ rows) before the AZ cells: the filled subnets
   drawn later hide it.
 - Do not set `container=0` on subnets or AZ cells.
@@ -476,8 +481,8 @@ The Architecture and Flow pages must look like they were drawn by the same perso
 - **Same frame**: logo, title with grey context line, metadata, and the **same legend component** top right.
 - **Same palette**: AWS category colours on icons; one semantic palette for lines (§8), Flow tracks and service
   cards (ops slate, delivery orange, async pink, pipeline/data violet, AI teal, request/global blue).
-- **Same shapes**: tinted rounded bands/cards with a vertical colour pill — Flow tracks on the Flow page, service
-  cards on the Architecture page. AWS group containers for Cloud / Region / VPC on both.
+- **Same shapes**: tinted rounded bands and cards with a colour pill: Flow tracks on the Flow page (a vertical pill,
+  since the strip is full width), service cards on the Architecture page (a title pill at the top-left). AWS group containers for Cloud / Region / VPC on both.
 - **Same type**: icon labels 18px bold + 14px grey sub-line; pills 13px; 3px lines with block arrows and arc jumps.
 - **Air**: 160px icon pitch in cards, 280px column pitch on Flow pages, 30px between cards, nothing touching a border.
 - No decorative colour, gradients or shadows.

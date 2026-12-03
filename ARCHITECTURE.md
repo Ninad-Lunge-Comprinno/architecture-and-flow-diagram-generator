@@ -71,6 +71,7 @@ sources (most authoritative first):
 | `.kiro/skills/arch-diagram/references/coords-cheatsheet.md` | **Only source of geometry numbers** — constants, wrap rule, presets, formulas |
 | `.kiro/skills/arch-diagram/references/skeleton-3az.drawio.xml` | Starting skeleton (preset D1: 3-AZ three-tier, single lane) — copy it |
 | `.kiro/skills/arch-diagram/references/house-style.md` | Hierarchy, container styles, colours, edge rules, visual language (no numbers) |
+| `.kiro/skills/arch-diagram/references/shapes-thirdparty.md` | Verified draw.io logos for external systems; placement of the source repo and third-party card |
 | `.kiro/skills/arch-diagram/references/flow-design.md` | Flow page design: tracks, pattern library, detail checklist, ports and channels |
 | `.kiro/skills/arch-diagram/references/example-flow.drawio.xml` | Worked Flow example (reviewed) — look and density reference, not a topology |
 | `.kiro/skills/arch-diagram/references/example-architecture.drawio.xml` | Worked Architecture example (reviewed) — service band, z-order, routing, legend |
@@ -122,7 +123,7 @@ recomputes them in its self-review. The core ideas:
 
 - **Wrap rule:** containers always wrap their content — `az_w = content_right + 40`, `vpc_w = 520 + az_w + 65`,
   `region_w = 85 + vpc_w + 85`, `cloud_w = 247 + region_w + 85`, `border_w = 260 + cloud_w + 113` — and the regional
-  card rows of the service band are re-centred after every change. Shipped skeleton (D1): AZ 1110, VPC 1695,
+  card rows of the service band stay left-aligned at the VPC's left edge. Shipped skeleton (D1): AZ 1110, VPC 1695,
   Region 1865, Cloud 2197, border 2570.
 - **Fixed:** Cloud `x=260 y=250 h=2155`; Region `x=247 y=285 h=1785`; VPC `x=85 y=300 h=1405` (+240 per extra card row); AZ rows
   `y=80 / 540 / 1000; h=340; spacing=460`; icons 120×120, y=65 in a 250-high subnet.

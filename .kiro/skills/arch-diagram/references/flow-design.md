@@ -120,26 +120,77 @@ They cross the CI/CD track; crossings hop (`jumpStyle=arc`).
 - **Node labels are two lines**: bold service or component name (≤ 18 characters), then a grey sub-line with
   the role or tech ("ECS Fargate", "writer endpoint", "orders queue + DLQ"). Use component names on the Flow page
   ("Orders API", "Order Worker"); keep the service in the sub-line so the Architecture page names map across.
-- External systems (GitHub, Stripe, an on-prem ERP, a SaaS API) are **external cards** (dashed rounded box,
-  cheatsheet), never an AWS icon. Place them in the actor column or the external column right of the cloud.
+- External systems (GitHub, Stripe, an on-prem ERP, a SaaS API) are drawn with **their logo from the draw.io
+  library** (`shapes-thirdparty.md`), never an empty or dashed box and never an AWS icon. Place them in the actor
+  column of the track they start, or in the external column right of the cloud. A source repo always starts the
+  CI/CD track: step `C1` runs from it (`push · webhook`) to the pipeline.
 
-## 6. Routing: ports and channels
+## 6. Routing: place first, then route
 
-Labels sit under icons, so the bottom of an icon is off-limits.
+Most overlaps come from **where the nodes sit**, not from the edge. Previous outputs had three failures: a
+straight edge running over a node between its two ends, three edges leaving one port and sharing a line, and
+labels printed on top of icons. The rules below rule all three out. Apply them in order.
+
+**Box of a node** (for every check below): the icon `x … x+120, y … y+120` **plus its label zone**
+`x−25 … x+145, y+120 … y+170`. Keep every edge segment and every edge label **≥ 20 px** outside every box
+except the edge's own source and target.
+
+### 6a. Placement (before drawing any edge)
+
+1. **Neighbour rule.** A straight horizontal edge joins two nodes in the same row **only if no node sits between
+   them**. If A calls B and C, and B sits between A and C in that row, C may not stay there: move C to the
+   track's second row (in B's column or the next one) or reorder the columns. *Wrong:* `Clinical API → OpenSearch`
+   drawn straight through `ElastiCache`.
+2. **Fan-out stack.** A node with three or more outgoing edges gets its targets in a **vertical stack**: the first
+   target on the same row in the next column, the next ones on the rows below in that column (give the track 2
+   rows), or in the next columns of row 1. Each edge leaves a different port (rule 6b.2).
+3. **Callers left of callees.** Order columns so that most edges point right. An edge that has to come back
+   left goes through a gap channel on a free row, never back across its own source.
+4. **Two-row tracks.** Any track where one node calls two or more others needs 2 rows. Plan the rows before
+   drawing.
+
+### 6b. Edges
 
 1. **Never exit or enter through the bottom of an icon** (`exitY=1` / `entryY=1` on an icon is never allowed).
-   Use left, right or top. The VPC box and the actor/external cards are exempt.
-2. **Horizontal edges between nodes in the same row are straight**: equal y-centres, `exitY` = `entryY`.
-3. **Vertical travel happens in gap channels**: each 160 px column gap has a near channel and a far channel
-   (cheatsheet). Give every bent edge explicit waypoints at channel x-positions and at a node-row y-centre.
-4. **Several edges leaving one side** use distinct ports (0.25 / 0.5 / 0.75 / 0.9). The edge that leaves
-   lower takes the nearer channel when both turn down, so they never cross; mirror the rule when they turn up.
-5. **Request and response between the same pair** run as two parallel lines (ports 0.3 and 0.75) with the
-   labels pushed apart (`mxGeometry x="-0.35"` and `x="0.35"`).
-6. **Keep a column clear** in any row a vertical channel or edge passes through. **No edge may run through an
-   icon or the label under it** (trace the edge's points against the icon boxes). If two edges must cross, move a node first; a
-   remaining crossing hops (`jumpStyle=arc`).
-7. Edges stay ≥ 30 px from container borders except where they cross them.
+   Use left, right or top. The VPC box is exempt.
+2. **One port, one edge.** No two edges share an exit point or an entry point, and no two edges share any segment
+   (two collinear runs on top of each other). Use ports 0.25 / 0.5 / 0.75 on a side, then the top side. Parallel
+   runs stay ≥ 30 px apart.
+3. **Horizontal edges between neighbours are straight**: equal y-centres, `exitY` = `entryY`, no waypoints.
+4. **Every bent edge has explicit waypoints.** Its vertical travel sits in a gap channel (near `x+170`, far
+   `x+230`). Its horizontal travel sits on a row's y-centre or in the 60 px gap between rows. Never leave a bend
+   to draw.io's auto-routing: it cuts through nodes.
+5. **Several edges leaving one side** use distinct ports. The edge that leaves lower takes the nearer channel when
+   both turn down, so the two never cross. Mirror the rule when they turn up. Two vertical edges in the same gap
+   use the near and the far channel, never the same x.
+6. **Request and response between the same pair** run as two parallel lines (ports 0.3 and 0.75).
+7. Edges stay ≥ 30 px from container borders except where they cross them. If two edges must cross, move a node
+   first. A crossing that remains hops (`jumpStyle=arc`).
+
+### 6c. Labels
+
+1. **Label width** ≈ `30 + 8 × characters of the verb phrase` (pill included), height 24.
+2. Put the label on the edge's **longest horizontal segment** (`mxGeometry x` = −0.5 … 0.5 moves it along the
+   edge). The label box must stay ≥ 20 px from every node box and from every other label.
+3. **Between neighbours** the free gap is 160 px minus 2 × 20 clearance = 120 px, so the phrase is **≤ 10
+   characters** ("route", "GET cache", "SQL write"). Longer wording goes in the steps panel.
+4. Labels of edges that run side by side (same channel pair, same row gap) are **staggered**: different `x`
+   offsets, so no two labels overlap or touch.
+5. **A vertical line never runs through a label.** A gap that carries a labelled horizontal edge (for example
+   `C2 build` between CodePipeline and CodeBuild) is closed to vertical channels in that row. Send long verticals,
+   such as the ops edges from the VPC box, through a gap whose edges in that row are unlabelled or are a long edge
+   with its label placed elsewhere (see `O1`/`O2` in `example-flow.drawio.xml`).
+
+### 6d. Edge trace (write it down, in `plan.md`)
+
+Before saving, add a table to `outputs/<project>/plan.md` with one row per Flow edge:
+
+| step | source → target | points (absolute: exit, waypoints…, entry) | label box | boxes within 20 px |
+|---|---|---|---|---|
+
+The last column must read **none** on every row. A row that names a node means the layout is wrong. Fix the
+**placement** (6a), not just the waypoints, then trace that edge again. Do the same for every Architecture-page edge
+that has waypoints.
 
 ## 7. Before you save (Flow)
 
@@ -150,5 +201,9 @@ Labels sit under icons, so the bottom of an icon is off-limits.
 - [ ] Detail checklist (§3) walked for each track: entry, identity, routing, logic, data, async, response, ops.
 - [ ] Tracks in the fixed order (ops … request at the bottom).
 - [ ] No bottom ports on icons; bent edges have channel waypoints; no edge crosses an icon or a label.
+- [ ] Neighbour rule and fan-out stack applied; no shared ports or shared segments; labels ≤ 10 characters
+      between neighbours and clear of every node box and every other label.
+- [ ] Edge-trace table written in `plan.md`; every row says "none".
+- [ ] External systems use their draw.io logo (`shapes-thirdparty.md`); a source repo starts the CI/CD track (`C1`).
 - [ ] Shared legend component lists exactly the tracks used. Title has the context line.
 - [ ] Names match the Architecture page (component name on Flow, service in its sub-line).

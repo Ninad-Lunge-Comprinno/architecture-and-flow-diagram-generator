@@ -6,7 +6,7 @@
 > - **Constants** — fixed dimensions that define the scale. Copy verbatim.
 > - **Formulas / presets** — computed from the constants. Never copy another diagram's output; use a
 >   preset below or recompute.
-> - Recompute every number in the self-review (SKILL.md step 8): wrap rule, centred card rows, subnet columns,
+> - Recompute every number in the self-review (SKILL.md step 8): wrap rule, left-aligned card rows, subnet columns,
 >   lane gaps, straight edges and scope boxes. A wrong number is a visible defect.
 
 ## The six rules
@@ -15,11 +15,13 @@
    `az_w = content_right + 40`, `vpc_w = 520 + az_w + 65`, `region_w = 85 + vpc_w + 85`,
    `cloud_w = 247 + region_w + 85`, `border_w = 260 + cloud_w + 113`. `content_right` is the right edge of the
    right-most subnet (AZ-relative). Insets 520 / 85 / 247 are fixed. Do **not** scale containers
-   proportionally. No rounding of widths; the only rounding is `round_half_up` for centred rows.
-2. **Service band (cards), rows centred:** regional services sit in category cards (`svc-*`, parent region), global
-   services in `glb-global` (parent cloud). Card `w = 68 + 160·n`, `h = 220`, icons at `x = 72 + 160·k, y = 25`; cards
-   30px apart; each row centred: `start_x = round_half_up((container_w − row_w) / 2)`. Regional rows at
-   `y = 40 + 240·r`, global card at `y = 45`; `vpc.y = 300 + 240·(rows − 1)`. See "Service band".
+   proportionally. No rounding of widths.
+2. **Service band (titled cards), rows left-aligned:** regional services sit in category cards (`svc-*`, parent
+   region), global services in `glb-global` (parent cloud). Each card's **title pill is at the top-left** (never a
+   vertical pill on the left). Card `w = 20 + 160·n`, `h = 220`, icons at `x = 30 + 160·k, y = 50`. Rows start at the
+   **VPC's left edge** (region-relative `x = 85`), cards 30px apart; the global card is at cloud-relative `x = 332`
+   (the same absolute x). Regional rows at `y = 40 + 240·r`, global card at `y = 45`; `vpc.y = 300 + 240·(rows − 1)`.
+   See "Service band".
 3. **Subnet columns:** `public x=35 | 40 | app | 40 | db`, same in every AZ row. **Optional firewall column**
    (only when AWS Network Firewall is in scope): `fw x=35 w=300 | 40 | public | 40 | app | 40 | db`, subnet ids `fw1..fw3`,
    endpoints are children of the `fw` subnet (never the public subnet); everything right of it shifts by 340 and the wrap
@@ -41,8 +43,8 @@
 | D2 dual lanes, 1-icon public | 300 / 555 / 300 | 1270 | 1310 | 1895 | 2065 | 2397 | 2770 |
 | D3 NAT+Bastion (2-icon public), single lane | 380 / 355 / 300 | 1150 | 1190 | 1775 | 1945 | 2277 | 2650 |
 
-Single-card rows (start_x, round half up) — `svc-ops` with 3 icons (w 548): D1 659, D2 759, D3 699;
-`glb-global` with 1 icon (w 228): D1 985, D2 1085, D3 1025. Multi-card rows: `row_w = Σ card_w + 30·(cards − 1)`.
+Card rows never depend on the preset: regional rows start at region-relative x = 85, the global card at
+cloud-relative x = 332. Card x within a row: `x_0 = 85`, `x_(j+1) = x_j + w_j + 30`.
 
 **Lane values (vpc-relative; `lane_x = az_x + app_x + 35`):**
 
@@ -111,31 +113,52 @@ Icons inside subnets: 120×120, **y=65**, `x = (subnet_w − n×120 − (n−1)�
 ## Service band (regional + global services in cards)
 
 The band replaces the old flat icon rows. Cards share the Flow page's track palette and pill, so both pages read
-as one design. Card `id` prefix `svc-` (regional, parent `region`) or `glb-` (global, parent `cloud`).
+as one design. Card `id` prefix `svc-` (regional, parent `region`) or `glb-` (global, parent `cloud`). The layout
+follows the reference Tevico diagram: group names at the top, everything aligned to one left edge.
 
-| Card (id) | Pill label | Pill / tint | Services |
+| Card (id) | Title (pill w) | Pill / tint | Services |
 |---|---|---|---|
-| `glb-global` | Global | `#2563EB` / `#EFF6FF` | Route 53, IAM, a WAF fronting CloudFront, S3 static origin, IAM Identity Center |
-| `svc-ops` (baseline) | Ops &amp; security | `#475569` / `#F1F5F9` | CloudWatch, CloudTrail, KMS (always), Secrets Manager, ACM, Cognito, GuardDuty, Config, a WAF fronting an ALB / API Gateway |
-| `svc-app` | Application | `#2563EB` / `#EFF6FF` | regional compute and APIs: Lambda, API Gateway, App Runner, AppSync |
-| `svc-async` | Messaging | `#DB2777` / `#FDF2F8` | SQS, SNS, EventBridge, Step Functions, Kinesis |
-| `svc-data` | Data &amp; storage | `#7C3AED` / `#F5F3FF` | S3, DynamoDB, OpenSearch Serverless, Glue, Athena |
-| `svc-ai` | AI / ML | `#0D9488` / `#F0FDFA` | Bedrock, SageMaker, Textract, Transcribe, Comprehend, Rekognition |
-| `svc-delivery` | CI/CD | `#EA580C` / `#FFF7ED` | ECR, CodePipeline, CodeBuild, CodeDeploy |
+| `glb-global` | Global (84) | `#2563EB` / `#EFF6FF` | Route 53, IAM, a WAF fronting CloudFront, S3 static origin, IAM Identity Center |
+| `svc-ops` (baseline) | Ops &amp; security (152) | `#475569` / `#F1F5F9` | CloudWatch, CloudTrail, KMS (always), Secrets Manager, ACM, Cognito, GuardDuty, Config, a WAF fronting an ALB / API Gateway |
+| `svc-app` | Application (126) | `#2563EB` / `#EFF6FF` | regional compute and APIs: Lambda, API Gateway, App Runner, AppSync |
+| `svc-async` | Messaging (110) | `#DB2777` / `#FDF2F8` | SQS, SNS, EventBridge, Step Functions, Kinesis |
+| `svc-data` | Data &amp; storage (152) | `#7C3AED` / `#F5F3FF` | S3, DynamoDB, OpenSearch Serverless, Glue, Athena |
+| `svc-ai` | AI / ML (92) | `#0D9488` / `#F0FDFA` | Bedrock, SageMaker, Textract, Transcribe, Comprehend, Rekognition |
+| `svc-delivery` | CI/CD (76) | `#EA580C` / `#FFF7ED` | ECR, CodePipeline, CodeBuild, CodeDeploy |
 
 ```
-card        w = 68 + 160·n  (n = 1…5 icons: 228 / 388 / 548 / 708 / 868),  h = 220
+card        w = 20 + 160·n  (n = 1…5 icons: 180 / 340 / 500 / 660 / 820),  h = 220
             style rounded=1;arcSize=6;whiteSpace=wrap;html=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;fillColor=<tint>;strokeColor=none;verticalAlign=top;align=left;
-pill        id <card>-label, child of the card, x=12 y=12 w=36 h=196
-            style rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=<pill>;strokeColor=none;fontColor=#FFFFFF;fontStyle=1;fontSize=14;horizontal=0;
-icons       children of the card: x = 72 + 160·k, y = 25 (k = 0…n−1)
-row         cards 30px apart, row_w = Σ w + 30·(cards − 1) ≤ container_w − 80, centred: start_x = round_half_up((container_w − row_w)/2)
+title pill  id <card>-label, child of the card, TOP-LEFT, horizontal: x=16 y=12 w=<pill w from the table> h=28
+            style rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=<pill>;strokeColor=none;fontColor=#FFFFFF;fontStyle=1;fontSize=14;align=center;verticalAlign=middle;
+            (other titles: pill w = 32 + 8.5·characters, rounded up to an even number; never horizontal=0)
+icons       children of the card: x = 30 + 160·k, y = 50 (k = 0…n−1), 120×120; labels ≤ 2 lines (name ≤ 16 chars)
+row         left-aligned: x_0 = 85 (region-relative, = the VPC's left edge), x_(j+1) = x_j + w_j + 30;
+            row_w = Σ w + 30·(cards − 1) ≤ region_w − 170, else start a new row
+global      glb-global at cloud-relative x = 332 (= region x 247 + 85: same left edge as the regional rows), y = 45
 rows        regional rows at region-relative y = 40 + 240·r; global card at cloud-relative y = 45 (one row)
 shift       vpc.y = 300 + 240·(rows − 1); region h, cloud h, border h, users_y, CloudFront y, vpc_abs_top all + 240 per extra row
 ```
 
-Fill row 0 with the largest cards (ops first), then start a new row. More than 5 services in one category →
-split it (e.g. "Ops" and "Security"). Empty categories have no card. Re-centre every row after any change.
+Row order: fill row 0 with `svc-ops` and the largest cards, and start the next row (again at x = 85) when a card does
+not fit. **`svc-delivery` is the first (left-most) card of the last row**, the row nearest the VPC. From there, the
+repo's edge enters from the left and the ECR pull comes up from the lane, and neither crosses another card. More than 5 services in one category → split it (e.g. "Ops" and
+"Security"). Empty categories have no card. Inside `svc-delivery`, the pipeline service is icon k = 0
+(CodePipeline, or CodeBuild when there is no pipeline), then CodeBuild / CodeDeploy, then ECR last.
+
+```
+┌ AWS Cloud ──────────────────────────────────────────────┐
+│         ┌[Global]──────────────────┐                     │
+│         │ Route 53   WAF    IAM    │                     │
+│         └──────────────────────────┘                     │
+│  ┌ Region ─────────────────────────────────────────────┐ │
+│  │      ┌[CI/CD]─────────┐ ┌[Ops & security]────────┐  │ │
+│ GH ───────▶ Pipeline  ECR │ │ CloudWatch Trail  KMS  │  │ │
+│  │      └────────────────┘ └────────────────────────┘  │ │
+│  │      ┌ VPC ───────────────────────────────────────┐ │ │
+│  │      │ ...                                         │ │ │
+```
+
 
 ## Users, CloudFront and the global card
 
@@ -148,7 +171,7 @@ users_y = 1485   users_x = 60  (any x ≤ cloud_abs_x − 160 = 100 passes)
 |---|---|---|---|
 | users | root(1) | 60 | igw_abs_y_centre − 60 |
 | CloudFront (only if requested) | cloud | 72 | 1235 [N=3, one band row] — inline with IGW, `Users → CF → IGW → ALB` straight, `exitX=1 exitY=0.5 entryX=0 entryY=0.5`, no waypoints |
-| Route 53, IAM, S3 (CloudFront origin), CloudFront WAF | `glb-global` card | 72 + 160·k (left→right: Route 53, WAF, IAM, S3) | 25 |
+| Route 53, IAM, S3 (CloudFront origin), CloudFront WAF | `glb-global` card | 30 + 160·k (left→right: Route 53, WAF, IAM, S3) | 50 |
 
 - **Route 53 is DNS, not a network hop:** always the global card, never inline, **no Route 53 edges on the Architecture page**.
 - **WAF follows what it protects** (AWS WAF is regional except when attached to CloudFront): fronting CloudFront →
@@ -156,18 +179,37 @@ users_y = 1485   users_x = 60  (any x ≤ cloud_abs_x − 160 = 100 passes)
   the VPC. **No WAF edge on the Architecture page** (the association is a Flow-page edge).
 - Inbound path without CloudFront: `Users → IGW → ALB`, one straight horizontal line.
 
-## External systems and other accounts (right of the cloud)
+## External systems and other accounts
+
+External systems are drawn with **their real logo** from the draw.io library (`shapes-thirdparty.md`), never an
+empty or dashed box. Every external system has an edge.
+
+**Source repo (GitHub / GitLab / Bitbucket / external CI), left of the cloud, like the reference Tevico diagram:**
+
+```
+icon         id ext-<name> (e.g. ext-github), parent 1, 100×100, logo style from shapes-thirdparty.md
+x            70                       (centre 120 = the Users column; cloud starts at 260)
+y            635 + 240·r              (r = svc-delivery's row = the last band row; centre = the pipeline icon's 685 + 240·r)
+edge e-src   ext-<name> → the pipeline icon (k = 0 of svc-delivery), exitX=1 exitY=0.5 entryX=0 entryY=0.5,
+             straight, no waypoints; delivery colour #EA580C, dashed 8 6 (event), tag "push · webhook"
+```
+
+The edge runs straight right, crossing only the cloud and region borders and the card's left padding. That is
+why `svc-delivery` is the first card of its row and the pipeline is its first icon. With one band row, r = 0 and
+y = 635; with two, y = 875.
+
+**Other external systems (SaaS, payments, chat, partner APIs, on-prem), right of the cloud:**
 
 ```
 column x     ext_x = cloud_x + cloud_w + 80         (parent 1, absolute)
-ext card     id ext-<name>, w = 68 + 160·n, h = 220, fillColor=#F3F4F6, pill "External" #6B7280 (same card style)
-  item       external-system box, child of the card: x = 72 + 160·k, y = 45, 120×80, style
-             rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9CA3AF;strokeWidth=2;dashed=1;dashPattern=6 4;fontColor=#374151;fontSize=16;
+ext card     id ext-<group>, w = 20 + 160·n, h = 220, fillColor=#F3F4F6, title pill "Third-party" (w 126) #6B7280,
+             same card style and title pill as the service band (top-left)
+  item       logo icon (shapes-thirdparty.md), child of the card: x = 40 + 160·k, y = 55, 100×100
              (label: bold name + grey sub-line); AWS icons only for other AWS accounts' services
 account box  group_account container (grIcon=mxgraph.aws4.group_account), parent 1, below the ext cards, 40px apart
 y            align a card's y-centre with the card / service it connects to, so the edge is straight
 border       border_w = max(cloud_x + cloud_w + 113, right-most ext item + 60); legend re-placed
-edges        from the ext card border (not the inner box) to the target card's side, straight
+edges        from the logo icon (exitX=0 exitY=0.5) to the target card's or icon's side, straight
 ```
 
 ## Baseline services
@@ -249,8 +291,8 @@ Route the horizontal run through the gap between the band (card bottoms) and the
 vpc_abs_top = cloud_y + region_y + vpc_y = 250 + 285 + 300 = 835        (+240 per extra band row)
 waypoint_y  = vpc_abs_top − 12 = 823
 lane_abs_xc = vpc_abs_x + lane_x + lane_w/2                              (vpc_abs_x = 260 + 247 + 85 = 592)
-icon_abs_xc = region_abs_x + card_x + 72 + 160·k + 60                    (region_abs_x = 507)
-target      = svc-delivery, entryX = (72 + 160·k + 60) / card_w (3 decimals), entryY = 1
+icon_abs_xc = region_abs_x + card_x + 30 + 160·k + 60                    (region_abs_x = 507)
+target      = svc-delivery, entryX = (30 + 160·k + 60) / card_w (3 decimals), entryY = 1
 waypoints: (lane_abs_xc, 823), (icon_abs_xc, 823)
 ```
 
@@ -357,7 +399,9 @@ border_w = max(2200, cloud_r + 60, ext_x + 180 if used)
 ```
 
 Pitch 280 = 120 icon + 160 gap. Channels for vertical travel (right of a node at x): **near** `x + 170`,
-**far** `x + 230`; actor channel `x = 280`. Channels never touch an icon or a box border.
+**far** `x + 230`, and a **middle** `x + 200` when a third line needs the gap (30 px apart). The actor channel is at
+`x = 280`. Channels never touch an icon or a box border, and never cross a row where that gap carries an edge label
+(`flow-design.md` §6c.5).
 
 **Tracks (y):**
 
@@ -419,8 +463,9 @@ uses the same pill in its first column, so edges and rows match one-to-one.
 **Node label (two lines):** `<b>Orders API</b><br><font style="font-size:14px;" color="#6B7280">ECS Fargate</font>`;
 icon style as usual with `labelWidth=170;spacingTop=4`.
 
-**External card** (third-party / on-prem system, not an AWS icon), 120×80 at node top + 20:
-`rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9CA3AF;strokeWidth=2;dashed=1;dashPattern=6 4;fontColor=#374151;fontSize=16;`
+**External system** (GitHub, SaaS, on-prem): a 120×120 node with its **logo** from `shapes-thirdparty.md`
+(never an empty or dashed box), in the actor column of the track it starts (GitHub → CI/CD track, step `C1` into
+the pipeline) or in the external column right of the cloud.
 
 **Track palette (constants):**
 
@@ -497,7 +542,8 @@ others in the region.
 | Wrong | Correct |
 |-------|---------|
 | containers left at the old 1640/2225/2395/2727 widths | wrap rule (rule 1); D1 = 1110/1695/1865/2197 |
-| rows not re-centred after a width change | rule 2 (re-centre every card row) |
+| card rows centred in the region | left-aligned at the VPC's left edge (region x 85; global card cloud x 332) |
+| card title as a vertical pill on the card's left | horizontal title pill at the card's top-left (x 16, y 12, h 28) |
 | regional services as one long flat icon row | category cards in the service band, ≤ 5 icons per card |
 | cluster lane placed before the AZ cells | lane block **after** az1..azN (filled subnets drawn later hide it) |
 | replication edge leaving the writer's bottom | right side → channel 30px right → replica's right side |
@@ -506,7 +552,9 @@ others in the region.
 | Flow tracks with request on top | fixed order: ops → delivery → pipeline → ai → async → request (bottom) |
 | steps panel taller than its rows / long step sentences | `h = 60 + 32·headers + 29·steps`, ≤ 80 chars per step |
 | empty public subnets while tasks call AWS APIs | NAT Gateway per AZ (or VPC endpoints), asked; ALB → lane via the AZ 1/2 gap |
-| GitHub / SaaS drawn inside the AWS Cloud or as AWS icons | `ext-*` card right of the cloud with external-system boxes |
+| GitHub / SaaS drawn inside the AWS Cloud, as AWS icons or as empty dashed boxes | real logo from `shapes-thirdparty.md`; repo left of the cloud → pipeline, SaaS in a `Third-party` card on the right |
+| GitHub drawn but not connected | `e-src`: repo → pipeline icon (Architecture) and step `C1` (Flow) |
+| Flow edge passing over a node between its ends, or two edges sharing a port | neighbour rule and one-port-one-edge (`flow-design.md` §6) |
 | AZ height 720 / spacing 820 | **340** / **460** |
 | subnet height 580 | **250** |
 | public w=300 holding 2 icons | **380** |

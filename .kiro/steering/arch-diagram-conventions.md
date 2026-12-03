@@ -21,9 +21,10 @@ Any recent reviewed output in `outputs/` can serve as a local reference (untrack
 
 ## Non-negotiables
 
-`SKILL.md` lists seven non-negotiables (service band cards, shared legend with line samples, one edge
-family, fixed Flow track order with request at the bottom, explicit Flow ports, no overlaps / hidden content,
-steps panels sized to content). Build them in from the start; copy the look from
+`SKILL.md` lists nine non-negotiables: service band cards (titles at the top-left, rows left-aligned), shared
+legend with line samples, one edge family, fixed Flow track order with request at the bottom, explicit Flow ports,
+no overlaps / hidden content, steps panels sized to content, real draw.io logos for external systems (source repo
+connected to CI/CD), and place-before-route with an edge-trace table. Build them in from the start; copy the look from
 `references/example-architecture.drawio.xml` and `references/example-flow.drawio.xml`.
 
 ## Quality gate — you are the reviewer
@@ -37,7 +38,7 @@ delivery summary what you checked and anything you could not verify.
 ## Layout rules that commonly fail
 
 - **Numbers come from formulas and presets, never from memory or another diagram.** Containers always wrap their
-  content (wrap rule), rows are re-centred after every add/delete, subnet columns are `public | app | db` with 40px
+  content (wrap rule), card rows stay left-aligned at the VPC's left edge, subnet columns are `public | app | db` with 40px
   gaps, and a cluster lane sits inside the app-subnet column (35px left / 20px right, `app_w = lane_w + 55`). All
   of it is in the cheatsheet; the skeleton already satisfies it for its layout.
 - **Hierarchy is nested; scope is the parent chain:** `cloud → region → vpc → az → subnet → icon`. Regional
@@ -70,8 +71,10 @@ delivery summary what you checked and anything you could not verify.
 - **Egress:** private compute that pulls images or calls AWS / internet APIs needs NAT (one per AZ, public subnets)
   or VPC endpoints — ask; default NAT per AZ as a stated assumption. With a NAT in AZ 2, the ALB → lane edge runs
   through the AZ 1 / AZ 2 gap (cheatsheet).
-- **External systems and other accounts:** `ext-*` cards (grey, "External") and `group_account` boxes in a column
-  right of the AWS Cloud; the border widens to cover them (cheatsheet).
+- **External systems and other accounts:** drawn with their **draw.io logo** (`shapes-thirdparty.md`), never an
+  empty box. A source repo (GitHub/GitLab/Bitbucket) sits left of the AWS Cloud, level with the CI/CD card, with an
+  edge into the pipeline. SaaS / on-prem go in a `Third-party` card, and other AWS accounts in `group_account` boxes,
+  both right of the AWS Cloud; the border widens to cover them (cheatsheet). Every external system has an edge.
 - **Node groups:** separate node groups in one EKS/ECS lane (for example general and GPU) are dashed Auto Scaling
   group boxes nested in the lane, one stripe per group spanning every AZ the group uses; tasks are children of
   their group (cheatsheet "Cluster lanes").
@@ -81,8 +84,9 @@ delivery summary what you checked and anything you could not verify.
 - **OpenSearch** is drawn as a regional service (`svc-data` card) unless the user says it runs in VPC mode, in which
   case it goes in the db subnets.
 - **Service band, not a flat row:** regional services are grouped in category cards (Ops & security, CI/CD,
-  Messaging, Data & storage, AI / ML, Application; ≤ 5 icons each) with the Flow-track palette and pill; global
-  services in the `glb-global` card. Cards 30px apart, each row centred; a new row moves the VPC down 240
+  Messaging, Data & storage, AI / ML, Application; ≤ 5 icons each) with the Flow-track palette; the card name is a
+  horizontal pill at the card's **top-left**. Global services in the `glb-global` card. Cards 30px apart, rows
+  **left-aligned** at the VPC's left edge (the global card too), as in the Tevico reference; a new row moves the VPC down 240
   (cheatsheet "Service band"). Never drop services to save space.
 - **Z-order:** siblings paint in file order. Write the AZ cells before cluster lanes, badges and anything else that
   overlays them; a filled container written later covers earlier content.
@@ -138,8 +142,13 @@ from the cheatsheet "Flow page (v2)".
   fewer than 6.
 - **Depth checklist per track:** entry (DNS, edge, WAF, TLS), identity, routing, service calls, data (cache
   hit/miss, writer/reader), async side effects (retries, DLQ), response, ops (secrets, KMS, logs/metrics).
-- **Routing:** never through the bottom of an icon (the label is there) and never through another icon or label;
-  vertical travel in the gap channels; unavoidable crossings hop (`jumpStyle=arc`).
+- **Routing — place first, then route** (`flow-design.md` §6): a straight edge only joins neighbours (no node
+  between them); a node calling three or more others gets its targets stacked in a second row; one port per edge,
+  no shared segments; never through the bottom of an icon, another icon or a label; vertical travel in the gap
+  channels with explicit waypoints; labels ≤ 10 characters between neighbours, kept clear of icons and other labels;
+  unavoidable crossings hop (`jumpStyle=arc`). Write the edge-trace table in `plan.md`, with every row reading "none".
+- **External systems:** logos from `shapes-thirdparty.md`; a source repo sits in the actor column of the CI/CD track
+  and starts step `C1` into the pipeline.
 - **Route 53:** a dotted `Users → Route 53` "DNS lookup" step; the record's target (CloudFront or the ALB, never
   the IGW) is named in the panel text.
 - Extra journeys that do not fit: a page `Flow – <Journey>`, only when asked or clearly needed (ask first).

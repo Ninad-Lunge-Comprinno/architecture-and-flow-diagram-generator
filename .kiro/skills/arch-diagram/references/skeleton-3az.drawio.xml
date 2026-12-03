@@ -30,7 +30,7 @@
     icons in subnets: w=120 h=120, y=65, x=centred
     igw: x=-60 y=650 (child of vpc)      alb: x=160 y=650 (child of vpc)
   If the subnet columns change (2-icon subnet, dual lanes, ...) recompute the five container widths with the
-  wrap rule and RE-CENTRE every service-band card row (recompute both in the self-review).
+  wrap rule and keep every service-band card row LEFT-ALIGNED at region x 85 (recompute both in the self-review).
 
   SUBNET COLUMNS (relative to AZ): public x=35 | 40 | app | 40 | db   (x = previous right edge + 40)
     Width by icon count: 1 icon w=300, 2 icons w=380, 3 icons w=520.
@@ -101,7 +101,7 @@
         <!-- ── GLOBAL ROW: S3-origin + IAM in top band; CloudFront INLINE with IGW ── -->
         <!-- CloudFront is placed inline with the IGW/ALB row for a clean           -->
         <!-- horizontal inbound path: Users → CF → IGW → ALB                       -->
-        <!-- S3 (static origin) and IAM stay in the top band at y=70.               -->
+        <!-- S3 (static origin) and IAM sit in the glb-global card.                  -->
 
         <!-- SLOT: CloudFront (inline with IGW, child of cloud) — x=72 y=1235 -->
         <!-- <mxCell id="cloudfront" parent="cloud"
@@ -110,23 +110,24 @@
           <mxGeometry x="72" y="1235" width="120" height="120" as="geometry" />
         </mxCell> -->
 
-        <!-- SLOT: S3 static-site origin (global band, parent=cloud, y=70; x from the band formula) -->
-        <!-- <mxCell id="s3_origin" parent="cloud" ... y=70 /> -->
+        <!-- SLOT: S3 static-site origin: an icon in the glb-global card (x = 30 + 160·k, y = 50) -->
+        <!-- <mxCell id="s3_origin" parent="glb-global" ... y=50 /> -->
 
-        <!-- ── GLOBAL SERVICES CARD (glb-global, parent=cloud, y=45, h=220). Width 68 + 160·n; centred in the cloud:
-             x = round_half_up((cloud_w − card_w)/2). Icons are children of the card at x = 72 + 160·k, y = 25.
-             Order: Route 53, IAM, S3 origin, WAF (fronting CloudFront). CloudFront itself stays inline (slot above). -->
+        <!-- ── GLOBAL SERVICES CARD (glb-global, parent=cloud, x=332, y=45, h=220). Width 20 + 160·n. x 332 = region x 247 + 85,
+             so the card shares the left edge of the regional card rows and the VPC (left-aligned, no centring).
+             Title pill (glb-global-label) at the TOP-LEFT: x=16 y=12 h=28 w=84. Icons are children of the card at
+             x = 30 + 160·k, y = 50. Order: Route 53, WAF (fronting CloudFront), IAM, S3 origin. CloudFront stays inline. -->
         <mxCell id="glb-global" parent="cloud" value="" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;fillColor=#EFF6FF;strokeColor=none;verticalAlign=top;align=left;" vertex="1">
-          <mxGeometry x="985" y="45" width="228" height="220" as="geometry" />
+          <mxGeometry x="332" y="45" width="180" height="220" as="geometry" />
         </mxCell>
-        <mxCell id="glb-global-label" parent="glb-global" value="Global" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#2563EB;strokeColor=none;fontColor=#FFFFFF;fontStyle=1;fontSize=14;horizontal=0;" vertex="1">
-          <mxGeometry x="12" y="12" width="36" height="196" as="geometry" />
+        <mxCell id="glb-global-label" parent="glb-global" value="Global" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#2563EB;strokeColor=none;fontColor=#FFFFFF;fontStyle=1;fontSize=14;align=center;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="16" y="12" width="84" height="28" as="geometry" />
         </mxCell>
         <mxCell id="iam" parent="glb-global"
           value="&lt;b&gt;IAM&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:14px;&quot; color=&quot;#6B7280&quot;&gt;roles · policies&lt;/font&gt;"
           style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;fillColor=#DD344C;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;whiteSpace=wrap;labelWidth=160;spacingTop=2;fontSize=18;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.identity_and_access_management;"
           vertex="1">
-          <mxGeometry x="72" y="25" width="120" height="120" as="geometry" />
+          <mxGeometry x="30" y="50" width="120" height="120" as="geometry" />
         </mxCell>
 
         <!-- ══════════════════════════════════════════════════════════════ -->
@@ -140,46 +141,56 @@
         </mxCell>
 
         <!-- ── SERVICE BAND (children of region): regional services grouped in cards, one per category
-             (Ops & security, CI/CD, Messaging & events, AI / ML, Data & storage, Application).
-             Card: y = 40 + 240·row, h = 220, w = 68 + 160·n (n ≤ 5 icons), 30px apart; each row centred:
-             start_x = round_half_up((region_w − row_w)/2). Icons: children of the card, x = 72 + 160·k, y = 25.
+             (Ops & security, CI/CD, Messaging, AI / ML, Data & storage, Application).
+             Card: y = 40 + 240·row, h = 220, w = 20 + 160·n (n ≤ 5 icons). Rows are LEFT-ALIGNED at x = 85 (the VPC's
+             left edge), cards 30px apart: x_(j+1) = x_j + w_j + 30. Title pill <card>-label at the TOP-LEFT:
+             x=16 y=12 h=28, w from the cheatsheet table (never a vertical pill). Icons: x = 30 + 160·k, y = 50.
              VPC y = 300 + 240·(rows − 1). Baseline card svc-ops = CloudWatch, CloudTrail, KMS (+ Secrets
-             Manager, ACM, a WAF fronting an ALB, Cognito when used). ECR goes in a svc-delivery card. -->
+             Manager, ACM, a WAF fronting an ALB, Cognito when used). svc-delivery (pipeline first, ECR last) is the
+             FIRST card of the LAST row; a source repo (GitHub) sits left of the cloud at x=70, y = 635 + 240·r. -->
         <mxCell id="svc-ops" parent="region" value="" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;fillColor=#F1F5F9;strokeColor=none;verticalAlign=top;align=left;" vertex="1">
-          <mxGeometry x="659" y="40" width="548" height="220" as="geometry" />
+          <mxGeometry x="85" y="40" width="500" height="220" as="geometry" />
         </mxCell>
-        <mxCell id="svc-ops-label" parent="svc-ops" value="Ops &amp; security" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#475569;strokeColor=none;fontColor=#FFFFFF;fontStyle=1;fontSize=14;horizontal=0;" vertex="1">
-          <mxGeometry x="12" y="12" width="36" height="196" as="geometry" />
+        <mxCell id="svc-ops-label" parent="svc-ops" value="Ops &amp; security" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#475569;strokeColor=none;fontColor=#FFFFFF;fontStyle=1;fontSize=14;align=center;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="16" y="12" width="152" height="28" as="geometry" />
         </mxCell>
         <mxCell id="cloudwatch" parent="svc-ops"
           value="&lt;b&gt;CloudWatch&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:14px;&quot; color=&quot;#6B7280&quot;&gt;logs · metrics&lt;/font&gt;"
           style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;whiteSpace=wrap;labelWidth=160;spacingTop=2;fontSize=18;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudwatch_2;"
           vertex="1">
-          <mxGeometry x="72" y="25" width="120" height="120" as="geometry" />
+          <mxGeometry x="30" y="50" width="120" height="120" as="geometry" />
         </mxCell>
         <mxCell id="cloudtrail" parent="svc-ops"
           value="&lt;b&gt;CloudTrail&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:14px;&quot; color=&quot;#6B7280&quot;&gt;API audit&lt;/font&gt;"
           style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;whiteSpace=wrap;labelWidth=160;spacingTop=2;fontSize=18;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudtrail;"
           vertex="1">
-          <mxGeometry x="232" y="25" width="120" height="120" as="geometry" />
+          <mxGeometry x="190" y="50" width="120" height="120" as="geometry" />
         </mxCell>
         <mxCell id="kms" parent="svc-ops"
           value="&lt;b&gt;AWS KMS&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:14px;&quot; color=&quot;#6B7280&quot;&gt;encryption keys&lt;/font&gt;"
           style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;fillColor=#DD344C;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;whiteSpace=wrap;labelWidth=160;spacingTop=2;fontSize=18;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.key_management_service;"
           vertex="1">
-          <mxGeometry x="392" y="25" width="120" height="120" as="geometry" />
+          <mxGeometry x="350" y="50" width="120" height="120" as="geometry" />
         </mxCell>
 
-        <!-- OPTIONAL cards/icons — uncomment only if requested/required, then fix card widths and re-centre the row.
-             Secrets Manager / ACM: add to svc-ops (x = 552, 712; card w = 708, 868).
-             ECR: its own card, e.g.
+        <!-- OPTIONAL cards/icons — uncomment only if requested/required, then fix the card width (20 + 160·n).
+             Secrets Manager / ACM: add to svc-ops (x = 510, 670; card w = 660, 820).
+             CI/CD (ECR, CodePipeline, CodeBuild): its own card, the FIRST card of the LAST band row (x = 85). With one
+             band row it takes x = 85 and svc-ops moves right to x = 85 + w + 30. Pipeline icon first (k = 0), ECR last:
         <mxCell id="svc-delivery" parent="region" value="" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;fillColor=#FFF7ED;strokeColor=none;verticalAlign=top;align=left;" vertex="1">
-          <mxGeometry x="0" y="40" width="228" height="220" as="geometry" />
+          <mxGeometry x="85" y="40" width="180" height="220" as="geometry" />
         </mxCell>
-        <mxCell id="svc-delivery-label" parent="svc-delivery" value="CI/CD" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#EA580C;strokeColor=none;fontColor=#FFFFFF;fontStyle=1;fontSize=14;horizontal=0;" vertex="1">
-          <mxGeometry x="12" y="12" width="36" height="196" as="geometry" />
+        <mxCell id="svc-delivery-label" parent="svc-delivery" value="CI/CD" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#EA580C;strokeColor=none;fontColor=#FFFFFF;fontStyle=1;fontSize=14;align=center;verticalAlign=middle;" vertex="1">
+          <mxGeometry x="16" y="12" width="76" height="28" as="geometry" />
         </mxCell>
-             with <mxCell id="ecr" parent="svc-delivery" … x=72 y=25 … resIcon=mxgraph.aws4.ecr; fillColor=#ED7100>
+             with <mxCell id="ecr" parent="svc-delivery" … x=30 y=50 … resIcon=mxgraph.aws4.ecr; fillColor=#ED7100>
+
+             SOURCE REPO (GitHub / GitLab / Bitbucket) — left of the cloud, logo from shapes-thirdparty.md, connected:
+        <mxCell id="ext-github" parent="1" value="&lt;b&gt;GitHub&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:14px;&quot; color=&quot;#6B7280&quot;&gt;source repo&lt;/font&gt;" style="shape=image;html=1;imageAspect=0;aspect=fixed;verticalLabelPosition=bottom;verticalAlign=top;align=center;labelBackgroundColor=none;whiteSpace=wrap;labelWidth=160;spacingTop=2;fontSize=18;fontColor=#232F3E;image=https://icons.diagrams.net/assets/font-awesome/1/Square_GitHub_brand.svg;" vertex="1">
+          <mxGeometry x="70" y="635" width="100" height="100" as="geometry" />   (y = 635 + 240·r, r = svc-delivery's row)
+        </mxCell>
+             edge e-src: source="ext-github" target=<pipeline icon>, exitX=1 exitY=0.5 entryX=0 entryY=0.5, straight,
+             strokeColor=#EA580C dashed 8 6, tag "push · webhook" (see example-architecture.drawio.xml).
         -->
 
         <!-- ══════════════════════════════════════════════════════════════ -->
@@ -194,8 +205,8 @@
 
 
         <!-- ── WAF (optional) — placement follows what it protects; NO edge on this page ────────── -->
-        <!-- Fronting CloudFront (global web ACL): global band, parent=cloud, y=70 (band formula).    -->
-        <!-- Fronting an ALB (regional web ACL):   regional row, parent=region, y=65 (row formula).   -->
+        <!-- Fronting CloudFront (global web ACL): an icon in the glb-global card.                -->
+        <!-- Fronting an ALB (regional web ACL):   an icon in the svc-ops card.                    -->
         <!-- Never parent=1, never inside the VPC. The WAF->target association is a Flow-page edge.  -->
 
         <!-- ── ENTRY COLUMN (children of vpc) ───────────────────────── -->

@@ -31,6 +31,8 @@ the self-review (step 8) before you save:
 
 1. **Service band** — every regional / global service icon sits in a category card (`svc-*` in the Region,
    `glb-global` in the Cloud). No icon directly in the Region or Cloud (CloudFront inline is the only exception).
+   Each card's **name is a horizontal pill at its top-left**. Cards are **left-aligned** on the VPC's left edge
+   (region x 85, global card cloud x 332), like the reference Tevico diagram; never centred.
 2. **Shared legend** — the legend component with real line samples (`legend-s…` / `f-legend-s…`), top right
    (`x = border_w − 40 − w`, `y = 30`), listing exactly the edge colours drawn. No text-glyph legends.
 3. **One edge family on both pages** — palette colours only, `rounded=1`, `jumpStyle=arc`, no `whiteSpace=wrap`.
@@ -40,6 +42,13 @@ the self-review (step 8) before you save:
    over earlier content (lanes after the AZ cells).
 7. **Steps panel sized to content** — `h = 60 + 32·track headers + 29·steps`, each "what happens" ≤ 80 characters
    (one line); border bottom = panel bottom + 40. No empty space.
+8. **Real logos for external systems** — GitHub, SaaS, payments, chat and on-prem use their logo from the draw.io
+   library (`references/shapes-thirdparty.md`), never an empty or dashed box. Every external system has an edge.
+   A source repo sits **left of the cloud**, level with the CI/CD card, with an edge into the pipeline
+   (Architecture) and step `C1` (Flow).
+9. **Place before you route (Flow)** — apply the neighbour rule, the fan-out stack and one-port-one-edge, and write
+   the edge-trace table in `plan.md` (`references/flow-design.md` §6). An edge that crosses a node means the node
+   is in the wrong place.
 
 Copy the look from `references/example-architecture.drawio.xml` and `references/example-flow.drawio.xml`.
 
@@ -122,8 +131,10 @@ unclear (for example "Do orders trigger any background processing?").
 | **Hybrid** | on-prem or another cloud connected by Direct Connect / VPN | either of the above plus a `Corporate data center` group outside the AWS Cloud, linked to the VGW/TGW |
 | **Multi-account** | the system reaches into other AWS accounts (customer, workload, security accounts) | either of the above for the main account, plus `group_account` boxes in the external column right of the cloud (cheatsheet "External systems and other accounts") |
 
-In every archetype, systems outside AWS (GitHub, SaaS, on-prem) sit in an **`ext-*` card right of the AWS Cloud**,
-never as AWS icons and never inside the cloud. Public subnets are never left empty when the design has egress:
+In every archetype, systems outside AWS are drawn with **their draw.io logo** (`references/shapes-thirdparty.md`):
+a source repo (GitHub / GitLab / Bitbucket) left of the AWS Cloud, level with the CI/CD card and connected to the
+pipeline; SaaS, payment, chat and on-prem systems in a **`Third-party` card right of the AWS Cloud**. Never as AWS
+icons, never as empty boxes and never inside the cloud. Public subnets are never left empty when the design has egress:
 NAT Gateways go there (one per AZ); with a NAT in AZ 2, route ALB → lane through the AZ 1 / AZ 2 gap.
 
 Copy the frame, logo, title, legend and service band (global card + Ops &
@@ -216,11 +227,11 @@ decorative, inferred, and all-to-all arrows.
 2. Replace `PROJECT_NAME` on both pages (the title reads `<Project> Architecture Diagram` on the Architecture page and `<Project> Flow Diagram` on the Flow page) and fill in the metadata. The skeleton ships the baseline
    (CloudWatch, CloudTrail, KMS in the `svc-ops` card; IAM in the `glb-global` card) live. Every other regional or
    global service goes into the card of its category (cheatsheet "Service band": Ops & security, CI/CD, Messaging,
-   Data & storage, AI / ML, Application; ≤ 5 icons per card, rows of cards centred, VPC moved down 240 per extra
-   row). ECR (in a CI/CD card) whenever there is an ECS/EKS lane. For Scenario B/D (no VPC / non-AWS) delete the VPC, AZ, IGW and ALB cells.
+   Data & storage, AI / ML, Application; ≤ 5 icons per card, title pill at the top-left, rows of cards
+   left-aligned at the VPC's left edge, VPC moved down 240 per extra row). ECR (in a CI/CD card) whenever there is an ECS/EKS lane. For Scenario B/D (no VPC / non-AWS) delete the VPC, AZ, IGW and ALB cells.
 3. Look up every coordinate you need in `references/coords-cheatsheet.md` — presets first, formulas
    otherwise. After **any** change to the subnet columns (2-icon subnet, dual lanes, a lane) re-apply the
-   **wrap rule** to the five containers and the border, **re-centre** every card row, and move the legend
+   **wrap rule** to the five containers and the border, keep every card row left-aligned at x 85, and move the legend
    (`x = border_w − 40 − w`).
 4. Add service icons into the subnet slots (uncomment the SLOT comments and
    fill in `resIcon` and `fillColor` from the cheatsheet).
@@ -237,13 +248,16 @@ decorative, inferred, and all-to-all arrows.
    order and fix every finding before saving:
    - **Inventory** — list every icon with its parent chain; each sits in the container of its scope
      (subnet / lane / card / region / cloud); no service icon directly in the Region or Cloud.
-   - **Geometry** — recompute the wrap rule, card widths (`68 + 160·n`), card-row centring, lane gaps and the
-     VPC y from the cheatsheet formulas and compare with the numbers you wrote.
+   - **Geometry** — recompute the wrap rule, card widths (`20 + 160·n`), card x (row starts at 85, +w+30), title
+     pills at the top-left, lane gaps and the VPC y from the cheatsheet formulas and compare with the numbers you wrote.
    - **Z-order** — in document order, every lane/badge comes after the AZ cells; nothing filled is written after
      something it overlaps.
-   - **Edges** — for every edge write down its absolute points (exit port, waypoints, entry port) and check that
-     no segment crosses another icon's box or the ~44px label area under it, no port is on an icon's bottom,
-     straight edges have equal y-centres, colours and style come from the edge family.
+   - **Edges** — write the **edge-trace table** in `plan.md` (`references/flow-design.md` §6d): for every edge its
+     absolute points (exit port, waypoints, entry port), its label box, and the node boxes (icon + 50 px label zone,
+     20 px clearance) it comes near. Every row must say "none". Also check: no port on an icon's bottom, no shared
+     ports or segments, straight edges have equal y-centres, colours and style come from the edge family.
+   - **External** — every external system shows its draw.io logo and has an edge; a source repo is connected to
+     the pipeline (Architecture) and starts step `C1` (Flow).
    - **Legend** — lists exactly the edge colours drawn, sits top right.
    - **Flow** — tracks in the fixed order, every edge has ports and a unique step pill, every pill has one panel
      row (≤ 80 chars), panel height = `60 + 32·headers + 29·steps`, border 40px below the panels.
@@ -365,8 +379,9 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
     cluster name. The cluster name goes in the lane label only.
 16. **IGW placement** — vpc-relative `x=-60 y=650`. Straddles the VPC left border.
 17. **Service band** — regional services in category cards (`svc-*`), global ones in `glb-global`; card
-    `w = 68 + 160·n`, icons at `x = 72 + 160·k, y = 25`; cards 30px apart; every row centred; rows at
-    `y = 40 + 240·r`; VPC `y = 300 + 240·(rows − 1)`. Recompute all of it in the self-review.
+    `w = 20 + 160·n`, title pill at the top-left (`x 16, y 12, h 28`), icons at `x = 30 + 160·k, y = 50`; cards
+    30px apart, rows left-aligned at region x 85 (global card at cloud x 332); rows at `y = 40 + 240·r`; VPC
+    `y = 300 + 240·(rows − 1)`. Recompute all of it in the self-review.
 18. **WAF placement** — by scope, **no edge on the Architecture page**. Fronting CloudFront: `glb-global` card.
     Fronting an ALB / API Gateway: `svc-ops` card. Never `parent=1`, never inside
     the VPC. The WAF → target association is a dashed "inspect" edge on the Flow page.

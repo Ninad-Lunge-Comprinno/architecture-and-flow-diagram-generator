@@ -26,6 +26,7 @@
     "file://.kiro/skills/arch-diagram/references/coords-cheatsheet.md",
     "file://.kiro/skills/arch-diagram/references/skeleton-3az.drawio.xml",
     "file://.kiro/skills/arch-diagram/references/flow-design.md",
+    "file://.kiro/skills/arch-diagram/references/shapes-thirdparty.md",
     "file://.kiro/steering/arch-diagram-conventions.md"
   ],
   "welcomeMessage": "Describe the system you want to diagram. I'll ask about any architecture choices that are still unclear, summarize the proposed components and flows, then generate an editable draw.io diagram.",

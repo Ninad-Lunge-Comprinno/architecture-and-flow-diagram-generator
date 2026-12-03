@@ -39,6 +39,7 @@ flow diagram examples/           # reference flow-page examples
 │       ├── example-flow.drawio.xml  # worked Flow example (look, density, routing reference)
 │       ├── example-architecture.drawio.xml  # worked Architecture example (service band, z-order, routing)
 │       ├── shapes-aws.md        # AWS service catalog
+│       ├── shapes-thirdparty.md # draw.io logos for GitHub, SaaS, on-prem (verified)
 │       ├── shapes-azure.md      # Azure starter catalog
 │       ├── shapes-gcp.md        # GCP starter catalog
 │       ├── mcp-options.md       # optional MCP integrations
@@ -124,6 +125,7 @@ All steering is in `.kiro/skills/arch-diagram/references/`:
 | `skeleton-3az.drawio.xml` | Blank 3-AZ template; the agent copies this to start every diagram |
 | `house-style.md` | Colour palette, boundary hierarchy, edge rules, title block |
 | `shapes-aws.md` | AWS icon keys and stencil names |
+| `shapes-thirdparty.md` | Verified draw.io logos for external systems (GitHub, Slack, Stripe, …) and fallbacks |
 | `shapes-azure.md` | Azure starter icon catalog |
 | `shapes-gcp.md` | GCP starter icon catalog |
 | `mcp-options.md` | How to use optional Draw.io or AWS MCPs |
