@@ -48,7 +48,7 @@ The embedded PNG is 159×33 (~4.8:1); keep that aspect ratio when resizing. A sh
 <mxCell id="border" parent="1"
   style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;strokeWidth=3;"
   vertex="1">
-  <mxGeometry x="0" y="-40" width="2570" height="2600" as="geometry"/> <!-- width = cloud_x + cloud_w + 113; 2570 for the shipped skeleton -->
+  <mxGeometry x="0" y="-40" width="2570" height="2525" as="geometry"/> <!-- width = cloud_x + cloud_w + 113; 2570 for the shipped skeleton -->
 </mxCell>
 
 <!-- Comprinno logo — real PNG, base64 copied from references/skeleton-3az.drawio.xml -->
@@ -87,19 +87,13 @@ parent=1 (root)
 ├── users           (absolute, outside AWS Cloud)
 │
 ├── cloud           (absolute, x=260 y=250; w from the wrap rule)
-│   ├── route53     (relative to cloud, global band y=70)
-│   ├── iam         (relative to cloud, global band y=70)
-│   ├── s3          (relative to cloud, global band y=70 — CloudFront origin only)
-│   ├── waf         (relative to cloud, global band y=70 — only when it fronts CloudFront)
+│   ├── glb-global  (global services card, y=45) → route53, waf (CloudFront ACL), iam, s3 origin (card children, y=25)
 │   │
 │   └── region      (relative to cloud, x=247 y=285 — container, parent of everything regional)
-│       ├── secrets_manager  (relative to region, services row y=65)
-│       ├── cloudwatch       (relative to region, services row)
-│       ├── cloudtrail       (relative to region, services row)
-│       ├── kms              (relative to region, services row)
-│       ├── ecr / acm / waf (ALB-fronting) / lambda  (relative to region, services row)
+│       ├── svc-ops      (service card, y=40) → cloudwatch, cloudtrail, kms, secrets, acm, waf (ALB ACL)
+│       ├── svc-delivery / svc-async / svc-data / svc-ai / svc-app  (more cards, rows at y = 40 + 240·r)
 │       │
-│       └── vpc   (relative to region, x=85 y=260)
+│       └── vpc   (relative to region, x=85 y=300 + 240·(band rows − 1))
 │           ├── igw           (relative to vpc)
 │           ├── alb           (relative to vpc)
 │           │
@@ -126,6 +120,8 @@ parent=1 (root)
 - Compute icons inside subnets have `parent` set to the subnet cell.
 - Compute icons (tasks) inside cluster lanes have `parent` set to the lane cell.
 - **All edges have `parent="1"`** (root) — never parent an edge to a container.
+- **Document order is drawing order** among siblings: a filled container written later covers earlier ones. Write
+  the AZ cells (with their filled subnets) **before** cluster lanes, badges and anything else that overlays them.
 - The **Flow page is the exception: flat** (every node `parent="1"`, decorative scope boxes) — see §11.
 
 ---
@@ -259,22 +255,26 @@ style="fillColor=none;strokeColor=#ED7100;verticalAlign=top;fontStyle=1;
 
 ## 7. Label convention
 
-| Scope | Use | Avoid |
-|-------|-----|-------|
-| Architecture page | `Amazon EC2` | `EC2 (m6a.2xlarge)` |
-| Architecture page | `Amazon S3` | `S3 (Documents)` |
-| Architecture page | `Availability Zone` | `Availability Zone 1` |
-| Architecture page | `VPC` | `Project VPC` |
-| Flow page | `App Tier (EC2 m6a.2xlarge)` | (detail OK on flow pages) |
+Both pages use the same **two-line label**: bold primary name, then a grey 14px sub-line.
 
-Label HTML for icons: `<font style="font-size:18px"><b>Service Name</b></font>`
+```html
+<b>Amazon Aurora</b><br><font style="font-size:14px;" color="#6B7280">writer</font>
+```
+
+| Page | Bold line | Grey sub-line |
+|---|---|---|
+| Architecture | the service (`Amazon Aurora`, `CloudWatch`, `Fargate Task`) | its role (`writer`, `logs · metrics`) — optional; omit for tasks in a lane |
+| Flow | the component (`Orders API`) | the service as named on the Architecture page (`ECS Fargate`) |
+
+Avoid instance sizes and numbering in names (`EC2 (m6a.2xlarge)`, `Availability Zone 1`, `Project VPC`); sizes may
+go in a Flow sub-line. Keep the bold line ≤ 18 characters so labels at 160px pitch never touch.
 
 ---
 
 ## 8. Edge style
 
-All edges have `parent="1"` (root). Edges are **semantic**: the colour says what the edge carries, the line
-pattern says how. Same palette on both pages (style strings in the cheatsheet, "Edge styles" and "Flow page (v2)"):
+All edges have `parent="1"` (root). Edges are **semantic** and identical in form on both pages: the colour says what
+the edge carries, the line pattern says how (style strings in the cheatsheet, "Edge styles" and "Flow page (v2)"):
 
 | Carries | Colour | Pattern |
 |---|---|---|
@@ -285,10 +285,10 @@ pattern says how. Same palette on both pages (style strings in the cheatsheet, "
 | Replication | `#C925D1` | dashed `8 6` |
 | Control, DNS, responses (Flow page) | track colour | dotted `2 4`, open arrow |
 
-Corners are rounded (`rounded=1;arcSize=16`), arrowheads `endArrow=block;endFill=1`. Architecture edges use
-`strokeWidth=4` for request/data and `3` for dashed kinds; Flow edges use `3` (sync/async) and `2` (control).
-Use `<Array as="points">` with absolute coordinates to route around icons. Every Architecture page carries a
-legend listing the edge kinds drawn (cheatsheet).
+Every edge: `strokeWidth=3` (dotted 2), `rounded=1;arcSize=16`, `endArrow=block`, `jumpStyle=arc` so crossings hop.
+Labels are pills: an **outline tag** on the Architecture page (`HTTPS`, `SQL`, `pull`) and a **filled step pill** plus
+a verb phrase on the Flow page. No edge leaves or enters an icon through its bottom (its label is there); no edge runs
+through another icon or label (validator-enforced). Use `<Array as="points">` with absolute coordinates.
 
 ---
 
@@ -296,8 +296,9 @@ legend listing the edge kinds drawn (cheatsheet).
 
 | Scope | Container parent | Examples |
 |-------|-----------------|----------|
-| Global / edge (above Region) | `cloud` | CloudFront, Route 53, IAM, S3 (CloudFront static-site origin), WAF fronting CloudFront |
-| Regional services row | `region` | S3 (app data bucket), ACM, Secrets Manager, KMS, CloudWatch, CloudTrail, ECR, Lambda, WAF fronting an ALB |
+| CloudFront (inline with IGW/ALB) | `cloud` | CloudFront |
+| Global card (above Region) | `glb-global` | Route 53, IAM, S3 (CloudFront static-site origin), WAF fronting CloudFront |
+| Service band (regional cards) | `svc-<category>` in `region` | Ops & security (CloudWatch, CloudTrail, KMS, Secrets Manager, ACM, WAF fronting an ALB), CI/CD (ECR), Messaging (SQS, SNS), Data & storage (S3 app bucket), AI / ML (Bedrock), Application (Lambda) |
 | VPC entry column | `vpc` | IGW, ALB |
 | Firewall subnet (optional) | inside AZ `fw` subnet container, left of the public subnet | Network Firewall endpoint |
 | Public subnet | inside AZ public-subnet container | NAT Gateway |
@@ -313,16 +314,14 @@ legend listing the edge kinds drawn (cheatsheet).
   column. This keeps the inbound path a straight horizontal line
   (Users → CloudFront → IGW → ALB).
 - When there is NO CloudFront, the ALB is the entry point inside `vpc`.
-- **WAF follows what it protects** (regional unless attached to CloudFront): CloudFront web ACL → global band; ALB
-  web ACL → regional row. No WAF edge on the Architecture page; draw the dashed "inspect" edge on the Flow page.
+- **WAF follows what it protects** (regional unless attached to CloudFront): CloudFront web ACL → `glb-global`; ALB
+  web ACL → `svc-ops`. No WAF edge on the Architecture page; draw the dashed "inspect" edge on the Flow page.
 - IGW sits at the **left VPC border**: negative x (e.g. x=-60) relative to the
   vpc container so it straddles the VPC left edge.
-- **S3 as a CloudFront static-site origin** sits in the global/edge band next to
-  CloudFront (per house decision — treat the static origin as edge for layout).
-- **S3 as an application data bucket** (not a CloudFront origin) sits in the
-  `region`, outside the VPC.
-- ACM is regional for ALB certificates; place in `region`.
-- IAM, Route 53, and CloudFront are global; place in the `cloud` band.
+- **S3 as a CloudFront static-site origin** sits in `glb-global` (house decision: treat the static origin as edge).
+- **S3 as an application data bucket** (not a CloudFront origin) sits in the `svc-data` card.
+- ACM is regional for ALB certificates: `svc-ops`.
+- IAM and Route 53 are global: `glb-global`. CloudFront is global but drawn inline with the IGW/ALB row.
 
 ---
 
@@ -347,13 +346,13 @@ numbers in the cheatsheet, "Flow page (v2)". In short:
 
 - **Flat**: every node and edge is `parent="1"` with absolute coordinates; the `f-cloud`, `f-region`, `f-vpc` scope
   boxes are decorative (`container=0`). Each node sits in the box of its AWS scope (validator checks by position).
-- **Tracks**: tinted full-width strips (`f-track-<name>`) with a vertical label pill, one per journey type
-  (request, async, pipeline, ai, delivery, ops). Columns are scope; rows are tracks. The VPC box spans only the
-  tracks that hold VPC-bound nodes.
+- **Tracks**: tinted full-width strips (`f-track-<name>`) with a vertical label pill, one per journey type, in a
+  fixed order top → bottom: ops, delivery, pipeline, ai, async, **request (bottom)**. Columns are scope; rows are
+  tracks. The VPC box spans only the tracks that hold VPC-bound nodes (down to request).
 - **Numbered steps**: each edge starts with a coloured step pill (`1…`, `A1…`, `P1…`, `M1…`, `C1…`, `O1…`) and a
   ≤ 3-word verb phrase.
 - **Steps panel** (`f-steps-1`, `f-steps-2`) below the cloud: one row per step (pill · hop · what happens ·
-  protocol). **Legend** (`f-legend`) top right.
+  protocol). **Legend** (`f-legend`): the shared legend component, top right, same as the Architecture page.
 - **Ports and channels**: never use the bottom of an icon (its label is there); vertical travel runs in the gap
   channels with explicit waypoints.
 - Route 53: one dotted `Users → Route 53` "DNS lookup" step; the alias target is in the panel text. WAF: dotted
@@ -366,8 +365,11 @@ numbers in the cheatsheet, "Flow page (v2)". In short:
 ## 12. What the architecture page must NOT do
 
 - Do not leave containers at stale default widths — they always wrap their content (wrap rule in the cheatsheet,
-  `az_w = content_right + 40` and the fixed insets), and the regional row and global band are re-centred after
-  every change. No proportional scaling.
+  `az_w = content_right + 40` and the fixed insets), and every service-band card row is re-centred after every
+  change. No proportional scaling.
+- Do not lay regional services out as one long flat row: group them in category cards (service band).
+- Do not write a cluster lane (or anything that overlays the AZ rows) before the AZ cells: the filled subnets
+  drawn later hide it.
 - Do not set `container=0` on subnets or AZ cells.
 - Do not use `fillColor=default` on the outer border; use `fillColor=none` + black stroke, `strokeWidth=3`.
 - Do not reuse a stale/truncated logo blob — copy a fresh base64 blob from `references/skeleton-3az.drawio.xml`.
@@ -425,14 +427,16 @@ All edges must pass these checks before the file is saved:
 - [ ] All waypoints use absolute coordinates (matching the large canvas scale)
 - [ ] Cross-boundary arrows use explicit `exitX/exitY` and `entryX/entryY`
 - [ ] Arrow bends only to avoid an icon, cross a boundary, or express a branch
-- [ ] Return arrows (responses) use `dashed=1` and a lighter `strokeColor`
+- [ ] Return arrows (responses, Flow page) use the dotted control style
+- [ ] Replication edges: primary right side → channel 30px right of the DB icons → replica right side
 - [ ] **Baseline edges (ECR pull-image, Secrets Manager) source the LANE border,
       not a task icon inside the lane.** Sourcing a nested icon with `exitY=0`
       creates a tall vertical line cutting through everything above. Use
       `source="ecslane"` / `source="ekslane"` and add explicit horizontal
-      waypoints to route below the regional services row.
+      waypoints to route below the service band, then end on the **card** that holds the target
+      (e.g. `svc-delivery` for ECR), never through the target icon's label.
       **Every baseline edge that exits a lane top MUST use horizontal waypoints**
-      at `y = vpc_abs_top − 12` (783 at default scale) — no exceptions. This applies to ECR, Secrets
+      at `y = vpc_abs_top − 12` (823 with one band row) — no exceptions. This applies to ECR, Secrets
       Manager, Bedrock, Transcribe, MSK, S3, and any other service above the VPC.
       **Prefer removing non-essential baseline edges.** Only ECR (image pull) and
       optionally Secrets Manager are required on the architecture page. Bedrock,
@@ -448,7 +452,7 @@ All edges must pass these checks before the file is saved:
 **Label placement:**
 - [ ] Edge labels are short (≤4 words) and placed on a straight segment
 - [ ] No label overlaps a node icon or container border
-- [ ] Labels use `labelBackgroundColor=#FFFFFF` so they are readable over lines
+- [ ] Labels are tag pills (Architecture) or step pills (Flow) from the cheatsheet
 
 **Scope — reduce the number of connections:**
 - [ ] All edges have `parent="1"` (root) — never parent an edge to a container
@@ -464,14 +468,18 @@ All edges must pass these checks before the file is saved:
 **Edge styles:** copy from the cheatsheet ("Edge styles" for the Architecture page, "Flow page (v2)" for the
 Flow page). Do not use the old black `strokeWidth=4` / grey `#999999` styles.
 
-## 16. Visual language (what makes a diagram look current)
+## 16. Visual language (one designer, both pages)
 
-- **Meaningful colour only**: AWS category colours on icons, the semantic edge palette (§8) on lines, light tints
-  on subnets and Flow tracks. No decorative colour, no gradients, no shadows.
-- **Two-line labels on the Flow page**: bold name + grey role/tech line. Architecture labels stay one service
-  name (§7).
-- **Context line** under every title: provider · region · AZ count · environment (· journey on Flow pages).
-- **Legend** on every page.
+The Architecture and Flow pages must look like they were drawn by the same person:
+
+- **Same frame**: logo, title with grey context line, metadata, and the **same legend component** top right.
+- **Same palette**: AWS category colours on icons; one semantic palette for lines (§8), Flow tracks and service
+  cards (ops slate, delivery orange, async pink, pipeline/data violet, AI teal, request/global blue).
+- **Same shapes**: tinted rounded bands/cards with a vertical colour pill — Flow tracks on the Flow page, service
+  cards on the Architecture page. AWS group containers for Cloud / Region / VPC on both.
+- **Same type**: icon labels 18px bold + 14px grey sub-line; pills 13px; 3px lines with block arrows and arc jumps.
+- **Air**: 160px icon pitch in cards, 280px column pitch on Flow pages, 30px between cards, nothing touching a border.
+- No decorative colour, gradients or shadows.
 - **Pick the archetype that fits the system** (SKILL.md "Choose the layout archetype"): the 3-AZ three-tier
   skeleton is for AZ-replicated VPC workloads only. Serverless, managed-service and data-pipeline systems use
   stage groups (cheatsheet), so different systems produce visibly different diagrams.

@@ -84,6 +84,11 @@ CATEGORY_COLOURS = {
 }
 
 
+def _is_legend(c):
+    """Legend parts (card, heading, line samples, texts) are decoration, not architecture."""
+    return (c.get('id') or '').startswith(('legend', 'f-legend'))
+
+
 def check_canvas_and_frame(model, issues, page_name="Architecture"):
     """Checklist A: Canvas and frame."""
     if model is None:
@@ -157,7 +162,7 @@ def check_edge_density(model, issues, page_name="Architecture"):
     """Checklist F30: Edge density — warn if > 12 edges on architecture page."""
     if model is None:
         return
-    edges = [c for c in model.iter('mxCell') if c.get('edge') == '1']
+    edges = [c for c in model.iter('mxCell') if c.get('edge') == '1' and not _is_legend(c)]
     solid = [e for e in edges if 'dashed=1' not in e.get('style', '')]
     if len(edges) > MAX_EDGES:
         issues.append(f"[{page_name}] High edge count: {len(edges)} edges ({len(solid)} solid, "
@@ -169,7 +174,7 @@ def check_edge_labels(model, issues, page_name="Architecture"):
     if model is None:
         return
     for cell in model.iter('mxCell'):
-        if cell.get('edge') != '1':
+        if cell.get('edge') != '1' or _is_legend(cell):
             continue
         val = cell.get('value', '')
         # Strip HTML
@@ -348,8 +353,8 @@ STEP_PILL_RE = re.compile(r"<span[^>]*background:[^>]*>\s*([A-Z]?\d{1,2})\s*</sp
 def check_flow_detail(model, issues, page_name="Flow"):
     """Flow v2 (tracks + numbered steps + steps panel). Enforces that the flow is explained, not just drawn:
     track strips behind the nodes, every node inside a track, a legend, a steps panel whose step tokens match
-    the numbered edges one-to-one, at least MIN_FLOW_STEPS steps, and no edge port on the bottom of an icon
-    (the label lives there - vertical travel uses the gap channels)."""
+    the numbered edges one-to-one, and at least MIN_FLOW_STEPS steps. Bottom ports, z-order and edges running
+    through icons are checked by check_bottom_ports, check_z_order and check_edge_collisions."""
     if model is None:
         return
     cells = list(model.iter('mxCell'))
@@ -358,7 +363,7 @@ def check_flow_detail(model, issues, page_name="Flow"):
     icons = [c for c in cells if 'shape=mxgraph.aws4.resourceIcon' in (c.get('style') or '')]
     tracks = [c for c in cells if (c.get('id') or '').startswith('f-track-')]
     panels = [c for c in cells if (c.get('id') or '').startswith('f-steps')]
-    edges = [c for c in cells if c.get('edge') == '1']
+    edges = [c for c in cells if c.get('edge') == '1' and not _is_legend(c)]
 
     if not tracks:
         issues.append(f"[{page_name}] no track strips ('f-track-<name>'): the Flow page is organised in tracks "
@@ -406,20 +411,30 @@ def check_flow_detail(model, issues, page_name="Flow"):
     for tok in sorted(panel_tokens - set(edge_tokens)):
         issues.append(f"[{page_name}] steps panel lists '{tok}' but no edge carries that step")
 
-    # no ports on the bottom of an icon (its label is there)
-    icon_ids = {c.get('id') for c in icons}
+
+def check_bottom_ports(model, issues, page_name="Flow"):
+    """Labels sit under icons, so no edge may leave or enter an icon through its bottom (exitY=1 / entryY=1).
+    Use a side or top port and a channel; to reach a service inside a card, end on the card border instead.
+    Badges (<= 60px) are exempt."""
+    if model is None:
+        return
+    cells = {c.get('id'): c for c in model.iter('mxCell')}
+    icon_ids = {cid for cid, c in cells.items() if 'shape=mxgraph.aws4.resourceIcon' in (c.get('style') or '')
+                and _geo(c) and _geo(c)['width'] > 60}
 
     def port(style, k):
-        m = re.search(k + r"=([0-9.]+)", style)
+        m = re.search(r"(?:^|;)" + k + r"=([0-9.]+)", style)
         return float(m.group(1)) if m else None
-    for e in edges:
+    for e in cells.values():
+        if e.get('edge') != '1' or _is_legend(e):
+            continue
         st = e.get('style') or ''
         if e.get('source') in icon_ids and port(st, 'exitY') == 1:
             issues.append(f"[{page_name}] edge '{e.get('id')}' leaves '{e.get('source')}' through its bottom (exitY=1), "
                           f"crossing the label: exit left/right/top and use a gap channel")
         if e.get('target') in icon_ids and port(st, 'entryY') == 1:
             issues.append(f"[{page_name}] edge '{e.get('id')}' enters '{e.get('target')}' through its bottom (entryY=1), "
-                          f"crossing the label: enter left/right/top and use a gap channel")
+                          f"crossing the label: enter left/right/top, use a gap channel, or end on the card border")
 
 
 def check_page_name_consistency(diagrams, issues):
@@ -551,7 +566,10 @@ def check_waf_placement(model, issues, page_name="Architecture"):
         return
     cells = {c.get('id'): c for c in model.iter('mxCell')}
     for w in [c for c in cells.values() if 'mxgraph.aws4.waf' in (c.get('style') or '').lower()]:
-        if w.get('parent') not in ('cloud', 'region'):
+        par = w.get('parent') or ''
+        card_parent = (cells.get(par).get('parent') if par.startswith(('svc-', 'glb-')) and cells.get(par) is not None
+                       else None)
+        if par not in ('cloud', 'region') and card_parent not in ('cloud', 'region'):
             issues.append(f"[{page_name}] WAF '{w.get('id')}' has parent '{w.get('parent')}'. Use parent='cloud' "
                           f"(global band, fronting CloudFront) or parent='region' (regional row, fronting an ALB); "
                           f"never root or inside the VPC.")
@@ -836,6 +854,203 @@ def check_scope_boxes(model, issues, page_name="Architecture", ids=("region", "v
                           f"cloud and outside the Region box")
 
 
+CARD_W0, CARD_PITCH, CARD_H, CARD_GAP = 68, 160, 220, 30     # service cards: w = 68 + 160·n
+CARD_ICON_X0, CARD_ICON_Y = 72, 25
+REGION_CARD_Y0, CARD_ROW_PITCH, GLOBAL_CARD_Y = 40, 240, 45
+
+
+def check_service_cards(model, issues, page_name="Architecture"):
+    """Service band: regional services in cards 'svc-*' (parent region), global ones in 'glb-*' (parent cloud).
+    Card w = 68 + 160·n, h = 220, icons at x = 72 + 160·k, y = 25; cards in a row 30px apart and the row
+    centred in its container; regional rows at y = 40 + 240·r, global at y = 45; the VPC sits >= 40px below
+    the last card row."""
+    if model is None:
+        return
+    cells = {c.get("id"): c for c in model.iter("mxCell")}
+    cards = [c for c in cells.values() if (c.get("id") or "").startswith(("svc-", "glb-")) and c.get("vertex") == "1"
+             and not (c.get("id") or "").endswith("-label") and _geo(c)]
+    if not cards:
+        return
+    rows = {}
+    for c in cards:
+        cid, g = c.get("id"), _geo(c)
+        want_parent = "cloud" if cid.startswith("glb-") else "region"
+        if c.get("parent") != want_parent:
+            issues.append(f"[{page_name}] card '{cid}' must have parent '{want_parent}'")
+            continue
+        icons = sorted((k for k in cells.values() if k.get("parent") == cid
+                        and "shape=mxgraph.aws4.resourceIcon" in (k.get("style") or "") and _geo(k)),
+                       key=lambda k: _geo(k)["x"])
+        n = len(icons)
+        if n == 0:
+            issues.append(f"[{page_name}] card '{cid}' is empty: delete it or add its services")
+            continue
+        if abs(g["width"] - (CARD_W0 + CARD_PITCH * n)) > 1 or abs(g["height"] - CARD_H) > 1:
+            issues.append(f"[{page_name}] card '{cid}' is {g['width']:.0f}x{g['height']:.0f}; with {n} icon(s) it must be "
+                          f"{CARD_W0 + CARD_PITCH * n}x{CARD_H} (w = 68 + 160·n)")
+        for k, ic in enumerate(icons):
+            ig = _geo(ic)
+            if abs(ig["x"] - (CARD_ICON_X0 + CARD_PITCH * k)) > 1 or abs(ig["y"] - CARD_ICON_Y) > 1:
+                issues.append(f"[{page_name}] icon '{ic.get('id')}' in card '{cid}' must be at x={CARD_ICON_X0 + CARD_PITCH * k} "
+                              f"y={CARD_ICON_Y} (x = 72 + 160·k)")
+        if cid.startswith("glb-"):
+            if abs(g["y"] - GLOBAL_CARD_Y) > 1:
+                issues.append(f"[{page_name}] global card '{cid}' must be at y={GLOBAL_CARD_Y}")
+        elif (g["y"] - REGION_CARD_Y0) % CARD_ROW_PITCH > 1:
+            issues.append(f"[{page_name}] card '{cid}' y={g['y']:.0f}: card rows sit at y = 40 + 240·row")
+        rows.setdefault((c.get("parent"), round(g["y"])), []).append(g)
+    for (parent, y), gs in rows.items():
+        pg = _geo(cells[parent]) if parent in cells else None
+        if pg is None:
+            continue
+        gs.sort(key=lambda g: g["x"])
+        for a, b in zip(gs, gs[1:]):
+            if abs(b["x"] - (a["x"] + a["width"]) - CARD_GAP) > 1:
+                issues.append(f"[{page_name}] cards in the {parent} row at y={y} must be {CARD_GAP}px apart")
+                break
+        mid = (gs[0]["x"] + gs[-1]["x"] + gs[-1]["width"]) / 2
+        if abs(mid - pg["width"] / 2) > ROW_CENTRE_TOLERANCE_PX:
+            issues.append(f"[{page_name}] card row at y={y} in '{parent}' is not centred: row centre {mid:.1f} vs "
+                          f"container centre {pg['width'] / 2:.1f}; start_x = round_half_up((w - row_w)/2)")
+        if gs[0]["x"] < 40 - 0.5:
+            issues.append(f"[{page_name}] card row at y={y} in '{parent}' is wider than its container allows: start a new row")
+    region_rows = [y for (par, y) in rows if par == "region"]
+    if region_rows and "vpc" in cells and _geo(cells["vpc"]) and cells["vpc"].get("parent") == "region":
+        need = max(region_rows) + CARD_H + 40
+        if _geo(cells["vpc"])["y"] < need - 0.5:
+            issues.append(f"[{page_name}] VPC y={_geo(cells['vpc'])['y']:.0f} overlaps the service band: "
+                          f"VPC y = 300 + 240·(rows − 1) = {need:.0f}")
+
+
+def _fill(c):
+    st = c.get("style") or ""
+    if "resourceIcon" in st or c.get("edge") == "1":
+        return False
+    m = re.search(r"fillColor=(#[0-9A-Fa-f]{6})", st)
+    return m is not None
+
+
+def check_z_order(model, issues, page_name="Architecture"):
+    """A filled container drawn later must not cover an earlier sibling: siblings paint in document order, so a
+    cluster lane placed before the AZ cells disappears under the filled subnets."""
+    if model is None:
+        return
+    cells = list(model.iter("mxCell"))
+    by_id = {c.get("id"): c for c in cells}
+    kids = {}
+    for c in cells:
+        kids.setdefault(c.get("parent"), []).append(c)
+
+    def box(c):
+        g = _geo(c)
+        if g is None:
+            return None
+        x, y = _abs_xy(by_id, c)
+        return (x, y, x + g["width"], y + g["height"])
+
+    def filled_boxes(c):
+        out = [box(c)] if _fill(c) and box(c) else []
+        for k in kids.get(c.get("id"), []):
+            if k.get("vertex") == "1":
+                out += filled_boxes(k)
+        return out
+
+    def area(a, b):
+        return max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    for parent, sib in kids.items():
+        sib = [c for c in sib if c.get("vertex") == "1" and not _is_legend(c) and box(c)]
+        for j, later in enumerate(sib):
+            lb = box(later)
+            if lb[2] - lb[0] <= 60 and lb[3] - lb[1] <= 60:
+                continue                                       # badges sit on a lane corner on purpose
+            fb = filled_boxes(later)
+            if not fb:
+                continue
+            for earlier in sib[:j]:
+                st = earlier.get("style") or ""
+                if "container=1" not in st and "resourceIcon" not in st:
+                    continue                                   # only real content can be hidden
+                eb = box(earlier)
+                own = (eb[2] - eb[0]) * (eb[3] - eb[1]) or 1
+                if sum(area(eb, f) for f in fb) > 0.05 * own:
+                    issues.append(f"[{page_name}] '{later.get('id')}' (filled) is drawn after '{earlier.get('id')}' and "
+                                  f"covers it: move '{earlier.get('id')}' after '{later.get('id')}' in the file")
+
+
+LABEL_ZONE_PX = 44    # two-line label under a 120px icon
+
+
+def check_edge_collisions(model, issues, page_name="Flow"):
+    """An edge must not run through an icon or the label under it (other than its own endpoints). Only edges with
+    explicit exit and entry ports are checked; between two non-aligned points both elbow shapes are tried and the
+    edge fails only if every candidate route collides."""
+    if model is None:
+        return
+    cells = {c.get("id"): c for c in model.iter("mxCell")}
+
+    def abs_box(c):
+        g = _geo(c)
+        x, y = _abs_xy(cells, c)
+        return x, y, g["width"], g["height"]
+
+    def lineage(cid):
+        out, c = set(), cells.get(cid)
+        while c is not None and c.get("id") not in ("0", "1"):
+            out.add(c.get("id"))
+            c = cells.get(c.get("parent"))
+        return out
+    obstacles = []
+    for c in cells.values():
+        st = c.get("style") or ""
+        if "shape=mxgraph.aws4.resourceIcon" not in st or not _geo(c) or _geo(c)["width"] < 60:
+            continue
+        x, y, w, h = abs_box(c)
+        obstacles.append((c.get("id"), (x + 3, y + 3, x + w - 3, y + h - 3)))
+        if re.sub(r"<[^>]+>", "", c.get("value") or "").strip():
+            obstacles.append((c.get("id"), (x + 12, y + h + 2, x + w - 12, y + h + LABEL_ZONE_PX)))
+
+    def num(st, k):
+        m = re.search(r"(?:^|;)" + k + r"=(-?[0-9.]+)", st)
+        return float(m.group(1)) if m else None
+
+    def hits(seg, rect):
+        (x1, y1), (x2, y2) = seg
+        if abs(y1 - y2) < 0.5:
+            return rect[1] < y1 < rect[3] and min(x1, x2) < rect[2] and max(x1, x2) > rect[0]
+        if abs(x1 - x2) < 0.5:
+            return rect[0] < x1 < rect[2] and min(y1, y2) < rect[3] and max(y1, y2) > rect[1]
+        return False
+    for e in cells.values():
+        if e.get("edge") != "1" or _is_legend(e):
+            continue
+        st = e.get("style") or ""
+        src, tgt = cells.get(e.get("source")), cells.get(e.get("target"))
+        ex, ey, nx, ny = num(st, "exitX"), num(st, "exitY"), num(st, "entryX"), num(st, "entryY")
+        if src is None or tgt is None or None in (ex, ey, nx, ny) or not _geo(src) or not _geo(tgt):
+            continue
+        sx, sy, sw, sh = abs_box(src)
+        tx, ty, tw, th = abs_box(tgt)
+        pts = [(sx + ex * sw, sy + ey * sh)]
+        pts += [(float(p.get("x")), float(p.get("y"))) for p in e.findall(".//Array/mxPoint")]
+        pts.append((tx + nx * tw, ty + ny * th))
+        skip = lineage(e.get("source")) | lineage(e.get("target"))
+        skip |= {cid for cid, c in cells.items() if c.get("parent") in skip}   # icons inside a source lane/card
+        obs = [(cid, r) for cid, r in obstacles if cid not in skip]
+        for i, (p, q) in enumerate(zip(pts, pts[1:])):
+            if abs(p[0] - q[0]) < 0.5 or abs(p[1] - q[1]) < 0.5:
+                options = [[(p, q)]]
+            else:
+                options = [[(p, (q[0], p[1])), ((q[0], p[1]), q)], [(p, (p[0], q[1])), ((p[0], q[1]), q)]]
+            blocked = []
+            for opt in options:
+                hit = next((cid for cid, r in obs for seg in opt if hits(seg, r)), None)
+                blocked.append(hit)
+            if all(blocked):
+                issues.append(f"[{page_name}] edge '{e.get('id')}' runs through '{blocked[0]}' (icon or its label): "
+                              f"route it through a gap channel with waypoints")
+                break
+
+
 def main():
     args = sys.argv[1:]
     allow = []
@@ -917,6 +1132,12 @@ def main():
         check_subnet_columns(arch_model, issues, "Architecture")
         check_straight_edges(arch_model, issues, "Architecture")
         check_scope_boxes(arch_model, issues, "Architecture")
+        check_service_cards(arch_model, issues, "Architecture")
+        check_z_order(arch_model, issues, "Architecture")
+        check_edge_collisions(arch_model, issues, "Architecture")
+        check_bottom_ports(arch_model, issues, "Architecture")
+        if not any(c.get("id") == "legend" for c in arch_model.iter("mxCell")):
+            issues.append("[Architecture] missing legend card 'legend' (shared legend component, top right)")
     elif "Architecture" in page_names:
         issues.append("[Architecture] Could not parse mxGraphModel from Architecture page")
 
@@ -932,6 +1153,9 @@ def main():
         check_icon_dimensions_and_stencils(flow_model, valid, issues, name)
         check_unique_ids_and_parents(flow_model, issues, name)
         check_scope_boxes(flow_model, issues, name, ids=("f-region", "f-vpc"), cloud_id="f-cloud", flow=True)
+        check_z_order(flow_model, issues, name)
+        check_edge_collisions(flow_model, issues, name)
+        check_bottom_ports(flow_model, issues, name)
 
     # 5. Cross-page consistency checks
     # TODO: cross-page label consistency check is disabled (design conflict: arch uses

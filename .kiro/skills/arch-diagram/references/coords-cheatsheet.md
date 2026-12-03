@@ -16,8 +16,10 @@
    `cloud_w = 247 + region_w + 85`, `border_w = 260 + cloud_w + 113`. `content_right` is the right edge of the
    right-most subnet (AZ-relative). Insets 520 / 85 / 247 are fixed. Do **not** scale containers
    proportionally. No rounding of widths; the only rounding is `round_half_up` for centred rows.
-2. **Rows stay centred:** `start_x = round_half_up((container_w − (n×120 + (n−1)×60)) / 2)`, pitch 180 —
-   regional row inside the Region (y=65), global band inside the Cloud (y=70). Recompute after every add/delete.
+2. **Service band (cards), rows centred:** regional services sit in category cards (`svc-*`, parent region), global
+   services in `glb-global` (parent cloud). Card `w = 68 + 160·n`, `h = 220`, icons at `x = 72 + 160·k, y = 25`; cards
+   30px apart; each row centred: `start_x = round_half_up((container_w − row_w) / 2)`. Regional rows at
+   `y = 40 + 240·r`, global card at `y = 45`; `vpc.y = 300 + 240·(rows − 1)`. See "Service band".
 3. **Subnet columns:** `public x=35 | 40 | app | 40 | db`, same in every AZ row. **Optional firewall column**
    (only when AWS Network Firewall is in scope): `fw x=35 w=300 | 40 | public | 40 | app | 40 | db`, subnet ids `fw1..fw3`,
    endpoints are children of the `fw` subnet (never the public subnet); everything right of it shifts by 340 and the wrap
@@ -39,8 +41,8 @@
 | D2 dual lanes, 1-icon public | 300 / 555 / 300 | 1270 | 1310 | 1895 | 2065 | 2397 | 2770 |
 | D3 NAT+Bastion (2-icon public), single lane | 380 / 355 / 300 | 1150 | 1190 | 1775 | 1945 | 2277 | 2650 |
 
-Row start_x (round half up) — regional row (inside Region, y=65): D1 n=3: 693, n=4: 603, n=5: 513, n=6: 423, n=7: 333; D2 n=3: 793, n=4: 703, n=5: 613, n=6: 523, n=7: 433; D3 n=3: 733, n=4: 643, n=5: 553, n=6: 463, n=7: 373.
-Global band (inside Cloud, y=70): D1 n=1: 1039, n=2: 949, n=3: 859, n=4: 769; D2 n=1: 1139, n=2: 1049, n=3: 959, n=4: 869; D3 n=1: 1079, n=2: 989, n=3: 899, n=4: 809.
+Single-card rows (start_x, round half up) — `svc-ops` with 3 icons (w 548): D1 659, D2 759, D3 699;
+`glb-global` with 1 icon (w 228): D1 985, D2 1085, D3 1025. Multi-card rows: `row_w = Σ card_w + 30·(cards − 1)`.
 
 **Lane values (vpc-relative; `lane_x = az_x + app_x + 35`):**
 
@@ -56,8 +58,9 @@ Global band (inside Cloud, y=70): D1 n=1: 1039, n=2: 949, n=3: 859, n=4: 769; D2
 | lane→DB `exitY` AZ-1 / AZ-2 / AZ-3 | **0.077 / 0.491 / 0.905** (3 decimals — see "Straight edges") | same |
 | no lane, 1 direct app icon: app_w / db_x | 300 / 715 (pub 300) or 795 (pub 380) | |
 
-N-AZ values: `igw_y = 190 + 230×(N−1)`, `users_y = 795 + igw_y`, `cf_cloud_y = 545 + igw_y`, `lane_h = 190 + 460×(N−1)`
-(N=3: 650 / 1445 / 1195 / 1110). Region, VPC and Cloud heights each grow by 460 per extra AZ.
+N-AZ values: `igw_y = 190 + 230×(N−1)`, `users_y = 835 + igw_y + B`, `cf_cloud_y = 585 + igw_y + B`,
+`lane_h = 190 + 460×(N−1)` with `B = 240·(band rows − 1)` (N=3, one band row: 650 / 1485 / 1235 / 1110). Region, VPC
+and Cloud heights each grow by 460 per extra AZ and by 240 per extra band row.
 
 ---
 
@@ -65,7 +68,7 @@ N-AZ values: `igw_y = 190 + 230×(N−1)`, `users_y = 795 + igw_y`, `cf_cloud_y 
 
 | Cell | x | y | w | h | Notes |
 |------|---|---|---|---|-------|
-| border | 0 | -40 | `cloud_x + cloud_w + 113` (2570 for D1) | 2600 | `strokeWidth=3; fillColor=#FFFFFF; strokeColor=#000000` (white, first cell: nothing is hidden) |
+| border | 0 | -40 | `cloud_x + cloud_w + 113` (2570 for D1) | `cloud_h + 370` (2525) | `strokeWidth=3; fillColor=#FFFFFF; strokeColor=#000000` (white, first cell: nothing is hidden) |
 | brand (logo) | 30 | 50 | 240.9 | 50 | copy the cell from the skeleton (embedded blob, `strokeColor=none`) |
 | title block | 300.9 | 0 | 760 | 200 | text cell, parent=1: `<Project> Architecture Diagram` (Flow page: `<Project> Flow Diagram`), grey context line, Version / Date / Creator / Reviewer |
 
@@ -73,14 +76,14 @@ N-AZ values: `igw_y = 190 + 230×(N−1)`, `users_y = 795 + igw_y`, `cf_cloud_y 
 
 | Cell | parent | x | y | w | h |
 |------|--------|---|---|---|---|
-| cloud | root(1) | 260 | 250 | wrap (D1 2197) | 2115 |
-| region | cloud | 247 | 285 | wrap (D1 1865) | 1745 |
-| vpc | region | 85 | 260 | wrap (D1 1695) | 1405 |
+| cloud | root(1) | 260 | 250 | wrap (D1 2197) | 2155 (+240 per extra band row) |
+| region | cloud | 247 | 285 | wrap (D1 1865) | 1785 (+240 per extra band row) |
+| vpc | region | 85 | 300 (+240 per extra band row) | wrap (D1 1695) | 1405 |
 | az1 | vpc | 520 | 80 | wrap (D1 1110) | 340 |
 | az2 | vpc | 520 | 540 | same | 340 |
 | az3 | vpc | 520 | 1000 | same | 340 |
 
-AZ height = **340**, AZ y-spacing = **460**. Absolute origins (3-AZ): vpc_abs = (592, 795); region_abs = (507, 535).
+AZ height = **340**, AZ y-spacing = **460**. Absolute origins (3-AZ, one band row): vpc_abs = (592, 835); region_abs = (507, 535).
 
 ## Entry column (constants, N=3)
 
@@ -105,36 +108,58 @@ compute" (the old w=650 default is wrong). Gaps between subnet columns are 40.
 
 Icons inside subnets: 120×120, **y=65**, `x = (subnet_w − n×120 − (n−1)×40) / 2` (w=300, n=1 → 90; w=380, n=2 → 40 / 200).
 
-## Second regional row (more than ~12 regional services)
+## Service band (regional + global services in cards)
 
-A row holds `floor((region_w + 60) / 180)` icons. For more, add row 2 at region-relative `y = 65 + D` with `D = 230`
-and shift everything below the rows by D: `vpc.y = 260 + D`, region h `+ D`, cloud h `+ D`, border h `+ D`,
-`users_y`, CloudFront cloud-y and `vpc_abs_top` (ECR waypoint) all `+ D`. Both rows are centred with rule 2 (the
-validator checks the y=65 row; centre row 2 by the same formula). Put the services the lane edges target (ECR) in row 2.
+The band replaces the old flat icon rows. Cards share the Flow page's track palette and pill, so both pages read
+as one design. Card `id` prefix `svc-` (regional, parent `region`) or `glb-` (global, parent `cloud`).
 
-## Users, CloudFront and the global band
+| Card (id) | Pill label | Pill / tint | Services |
+|---|---|---|---|
+| `glb-global` | Global | `#2563EB` / `#EFF6FF` | Route 53, IAM, a WAF fronting CloudFront, S3 static origin, IAM Identity Center |
+| `svc-ops` (baseline) | Ops &amp; security | `#475569` / `#F1F5F9` | CloudWatch, CloudTrail, KMS (always), Secrets Manager, ACM, Cognito, GuardDuty, Config, a WAF fronting an ALB / API Gateway |
+| `svc-app` | Application | `#2563EB` / `#EFF6FF` | regional compute and APIs: Lambda, API Gateway, App Runner, AppSync |
+| `svc-async` | Messaging | `#DB2777` / `#FDF2F8` | SQS, SNS, EventBridge, Step Functions, Kinesis |
+| `svc-data` | Data &amp; storage | `#7C3AED` / `#F5F3FF` | S3, DynamoDB, OpenSearch Serverless, Glue, Athena |
+| `svc-ai` | AI / ML | `#0D9488` / `#F0FDFA` | Bedrock, SageMaker, Textract, Transcribe, Comprehend, Rekognition |
+| `svc-delivery` | CI/CD | `#EA580C` / `#FFF7ED` | ECR, CodePipeline, CodeBuild, CodeDeploy |
 
 ```
-users_abs_y_centre = vpc_abs_y + igw_y + 60 = 795 + 650 + 60 = 1505   [N=3]
-users_y = 1445   users_x = 60  (any x ≤ cloud_abs_x − 160 = 100 passes)
+card        w = 68 + 160·n  (n = 1…5 icons: 228 / 388 / 548 / 708 / 868),  h = 220
+            style rounded=1;arcSize=6;whiteSpace=wrap;html=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;fillColor=<tint>;strokeColor=none;verticalAlign=top;align=left;
+pill        id <card>-label, child of the card, x=12 y=12 w=36 h=196
+            style rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=<pill>;strokeColor=none;fontColor=#FFFFFF;fontStyle=1;fontSize=14;horizontal=0;
+icons       children of the card: x = 72 + 160·k, y = 25 (k = 0…n−1)
+row         cards 30px apart, row_w = Σ w + 30·(cards − 1) ≤ container_w − 80, centred: start_x = round_half_up((container_w − row_w)/2)
+rows        regional rows at region-relative y = 40 + 240·r; global card at cloud-relative y = 45 (one row)
+shift       vpc.y = 300 + 240·(rows − 1); region h, cloud h, border h, users_y, CloudFront y, vpc_abs_top all + 240 per extra row
+```
+
+Fill row 0 with the largest cards (ops first), then start a new row. More than 5 services in one category →
+split it (e.g. "Ops" and "Security"). Empty categories have no card. Re-centre every row after any change.
+
+## Users, CloudFront and the global card
+
+```
+users_abs_y_centre = vpc_abs_y + igw_y + 60 = 835 + 650 + 60 = 1545   [N=3, one band row]
+users_y = 1485   users_x = 60  (any x ≤ cloud_abs_x − 160 = 100 passes)
 ```
 
 | Cell | parent | x | y |
 |---|---|---|---|
 | users | root(1) | 60 | igw_abs_y_centre − 60 |
-| CloudFront (only if requested) | cloud | 72 | 1195 [N=3] — inline with IGW, `Users → CF → IGW → ALB` straight, `exitX=1 exitY=0.5 entryX=0 entryY=0.5`, no waypoints |
-| Route 53, IAM, S3 (CloudFront origin) | cloud | global-band formula (left→right: Route 53, IAM, S3) | 70 |
+| CloudFront (only if requested) | cloud | 72 | 1235 [N=3, one band row] — inline with IGW, `Users → CF → IGW → ALB` straight, `exitX=1 exitY=0.5 entryX=0 entryY=0.5`, no waypoints |
+| Route 53, IAM, S3 (CloudFront origin), CloudFront WAF | `glb-global` card | 72 + 160·k (left→right: Route 53, WAF, IAM, S3) | 25 |
 
-- **Route 53 is DNS, not a network hop:** always the global band, never inline, **no Route 53 edges on the Architecture page**.
+- **Route 53 is DNS, not a network hop:** always the global card, never inline, **no Route 53 edges on the Architecture page**.
 - **WAF follows what it protects** (AWS WAF is regional except when attached to CloudFront): fronting CloudFront →
-  global band (`parent=cloud`, y=70); fronting an ALB → regional row (`parent=region`, y=65). Never root, never in
+  `glb-global` card; fronting an ALB / API Gateway → `svc-ops` card. Never root, never in
   the VPC. **No WAF edge on the Architecture page** (the association is a Flow-page edge).
-- Inbound path without CloudFront: `Users → IGW → ALB`, one straight horizontal line; no global-band icon may sit on it.
+- Inbound path without CloudFront: `Users → IGW → ALB`, one straight horizontal line.
 
-## Regional services row (children of region, y=65)
+## Baseline services
 
-Baseline (always): CloudWatch, CloudTrail, KMS. IAM is in the global band. Optional: Secrets Manager, ECR, ACM, WAF
-(ALB-fronting), Lambda, primary S3 data store. Start x from rule 2 with `container_w = region_w`.
+Always drawn: CloudWatch, CloudTrail, KMS in `svc-ops`; IAM in `glb-global`. Everything else only when requested or
+required, each in the card of its category (Service band table).
 
 ---
 
@@ -176,7 +201,7 @@ fontSize=14; spacingLeft=55; align=left; strokeWidth=3
 
 ```
 exitY = (db_abs_y_centre − lane_abs_top) / lane_h          # use 3 DECIMALS: 0.077, 0.491, 0.905
-db_abs_y_centre = 795 + az_y + 50 + 65 + 60 ; lane_abs_top = 795 + lane_y
+db_abs_y_centre = vpc_abs_y + az_y + 50 + 65 + 60 ; lane_abs_top = vpc_abs_y + lane_y   (vpc_abs_y = 835, one band row)
 ```
 
 `0.08` is a ~4px jog and `0.91` for AZ-3 a ~5px jog — always three decimals. Recompute whenever the DB's AZ row or
@@ -187,25 +212,32 @@ top with waypoints); never route two edges from one exit point to adjacent icons
 
 1. Inbound path: Users → (CloudFront →) IGW → ALB → cluster lane (solid).
 2. ECR: lane → ECR (dashed, "pull image") for **every** ECS/EKS lane.
-3. Database: lane → primary DB (solid), primary → replica (dashed replication).
+3. Database: lane → primary DB (solid), primary → replica (dashed replication, routed as below).
+
+**Replication routing:** leave the primary's **right** side (`exitX=1 exitY=0.5`), run down a channel 30px right of
+the DB icons (`x = icon_abs_right + 30`, still inside the db subnet column), enter each replica's **right** side
+(`entryX=1 entryY=0.5`). Never through the bottom of an icon: its label is there (validator: bottom ports).
 
 Everything else (SQS, SNS, MSK, Bedrock, Transcribe, S3 data access, Secrets Manager, CloudWatch, KMS, Lambda
 invocations, Route 53, WAF) is a **Flow-page** edge. All edges `parent="1"`.
 
 ### ECR / baseline edge waypoints
 
-Source the **lane border** (`exitX=0.5 exitY=0`), never a task icon. Route the horizontal run through the gap between
-the regional-row labels (they extend to y≈766) and the VPC top (795), 12px clear of the border:
+Source the **lane border** (`exitX=0.5 exitY=0`), never a task icon. The target is the **card** that holds ECR
+(`svc-delivery`), entering its bottom border under the ECR icon — never ECR's own bottom (its label is there).
+Route the horizontal run through the gap between the band (card bottoms) and the VPC top, 12px above the VPC:
 
 ```
-vpc_abs_top = cloud_y + region_y + vpc_y = 250 + 285 + 260 = 795
-waypoint_y  = vpc_abs_top − 12 = 783
-lane_abs_xc = vpc_abs_x + lane_x + lane_w/2        (vpc_abs_x = 260 + 247 + 85 = 592)
-ecr_abs_xc  = region_abs_x + ecr_x + 60            (region_abs_x = 507)
-waypoints: (lane_abs_xc, 783), (ecr_abs_xc, 783)
+vpc_abs_top = cloud_y + region_y + vpc_y = 250 + 285 + 300 = 835        (+240 per extra band row)
+waypoint_y  = vpc_abs_top − 12 = 823
+lane_abs_xc = vpc_abs_x + lane_x + lane_w/2                              (vpc_abs_x = 260 + 247 + 85 = 592)
+icon_abs_xc = region_abs_x + card_x + 72 + 160·k + 60                    (region_abs_x = 507)
+target      = svc-delivery, entryX = (72 + 160·k + 60) / card_w (3 decimals), entryY = 1
+waypoints: (lane_abs_xc, 823), (icon_abs_xc, 823)
 ```
 
-Keep baseline edges unlabelled or use a short label ("pull").
+Label it with a short tag ("pull"). Task icons inside a lane keep a **one-line** label ("Fargate Task"): the lane
+label names the service, and a second line would hit the lane border.
 
 ## Icon style (copy verbatim — change only resIcon and fillColor)
 
@@ -249,29 +281,33 @@ Never guess. Look the key up in `references/shapes-aws.md` before writing `resIc
 
 ---
 
-## Edge styles (constants — copy verbatim)
+## Edge styles (constants — copy verbatim, same family on both pages)
 
-Colour says what the edge carries (same palette as the Flow tracks), the pattern says how.
+Colour says what the edge carries (same palette as the Flow tracks), the pattern says how. Every edge:
+`rounded=1;arcSize=16`, `jumpStyle=arc;jumpSize=12` (crossings hop), `endArrow=block;endFill=1;endSize=7`, width 3
+(2 for dotted control lines).
 
-**Request path** (Users → [CloudFront →] IGW → ALB → lane):
 ```
-edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=16;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=4;strokeColor=#2563EB;endArrow=block;endFill=1;endSize=8;fontStyle=0;fontSize=14;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;spacing=5;
-```
-
-**Data access** (lane → primary DB, stage → data store): same with `strokeColor=#7C3AED`.
-
-**Image pull / delivery** (lane → ECR):
-```
-edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=16;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=3;strokeColor=#EA580C;dashed=1;dashPattern=8 6;endArrow=block;endFill=1;endSize=7;fontSize=14;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;spacing=5;
+base     edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=16;orthogonalLoop=1;jettySize=auto;html=1;jumpStyle=arc;jumpSize=12;strokeWidth=3;strokeColor={C};endArrow=block;endFill=1;endSize=7;fontSize=13;fontColor=#1F2937;labelBackgroundColor=none;
+dashed   base + dashed=1;dashPattern=8 6;
+dotted   base with strokeWidth=2;endArrow=open;dashed=1;dashPattern=2 4;
 ```
 
-**Replication** (primary → replica/standby): same as image pull with `strokeColor=#C925D1`.
+| Architecture edge | Colour `{C}` | Pattern |
+|---|---|---|
+| Request path (Users → [CloudFront →] IGW → ALB → lane) | `#2563EB` | solid |
+| Data access (lane → primary DB, stage → data store) | `#7C3AED` | solid |
+| Async / events (stage-group archetypes) | `#DB2777` | dashed |
+| Image pull (lane → `svc-delivery` card) | `#EA580C` | dashed |
+| Replication (primary → replica / standby) | `#C925D1` | dashed |
 
-**Async / events** (stage-group archetypes only): `strokeColor=#DB2777;dashed=1;dashPattern=8 6;`
+**Edge label = tag pill** (outline, same family as the Flow step pills), ≤ 2 words, e.g. `HTTPS`, `/api`, `SQL`, `pull`:
 
-All edges: `parent="1"` (root).
+```html
+<span style="display:inline-block;padding:1px 8px;border-radius:12px;border:1px solid {C};background:#FFFFFF;color:{C};font-weight:600;font-size:13px;">HTTPS</span>
+```
 
----
+All edges: `parent="1"` (root). No `whiteSpace=wrap` on edges.
 
 ---
 
@@ -283,6 +319,10 @@ parents. `validate-drawio.py` checks scope by position, track membership, the st
 
 **Inputs:** `g` = number of global columns (0–2), `nv` = VPC columns, `nr` = regional columns right of the VPC,
 the ordered tracks with their row count (1 or 2), and the contiguous VPC tracks `a..b`.
+
+**Track order (top → bottom, fixed):** `ops` → `delivery` → `pipeline` → `ai` → `async` → `request` (skip the ones the
+system does not have). The request path is always the bottom track; the VPC box spans from the first track holding a
+VPC-bound node down to `request`. A track inside that span keeps its regional nodes in the regional columns.
 
 **Columns (x of the 120×120 node):**
 
@@ -318,20 +358,22 @@ region box        h = end − 290          cloud box   h = end − 200
 steps panels  y = end + 80, two panels: w = (border_w − 120) / 2, x = 40 and 80 + w     ids f-steps-1, f-steps-2
               h = max over the two panels of (70 + 40·tracks_in_panel + 32·steps_in_panel)
               (fill panels by balancing rows; a track's rows stay together)
-legend        x = border_w − 640, y = 30, w = 600, h = 170                                id f-legend
+legend        shared component (see "Legend (both pages)"), id f-legend
 title         x = 300.9, y = 0, w = 760, h = 200 (adds a grey context line under the name)
 border        x = 0, y = 0, w = border_w, h = end + 80 + steps_h + 40
 ```
 
 **Z-order:** border → track strips + pills → logo, title → scope boxes → nodes → edges → steps panels, legend.
+The validator fails a filled cell that covers earlier content, an edge that runs through an icon or its label, and a
+port on the bottom of an icon.
 
-**Preset F1 (shipped skeleton):** g = 1, nv = 3, nr = 2, tracks `request` (2 rows, VPC) + `ops` (1 row).
+**Preset F1 (shipped skeleton):** g = 1, nv = 3, nr = 2, tracks `ops` (1 row) over `request` (2 rows, VPC).
 region_x 600, vpc_x 660, x_k = 720 / 1000 / 1280 | 1560 / 1840, gx_0 = 380. Boxes: cloud 320,230,1760×1000;
-region 600,290,1420×910; VPC 660,350,800×510. Rows: request y = 400 / 640, ops y = 960; end 1200;
+region 600,290,1420×910; VPC 660,670,800×510. Rows: ops y = 400, request y = 720 / 960; end 1200;
 steps y 1280 (w 1040, x 40 / 1120); border 2200 × (1320 + steps_h).
 
-**Worked example (example-flow.drawio.xml):** g = 2, nv = 3, nr = 1, tracks delivery(1) · request(2, VPC) ·
-async(2, VPC) · ops(1): gx = 380 / 660, region_x 880, x_k = 1000 / 1280 / 1560 | 1840.
+**Worked example (example-flow.drawio.xml):** g = 2, nv = 3, nr = 1, tracks ops(1) · delivery(1) · async(2, VPC) ·
+request(2, VPC): gx = 380 / 660, region_x 880, x_k = 1000 / 1280 / 1560 | 1840.
 
 **Slot rules:**
 - Actors (Users, Developer, devices) → actor column, in the track of the journey they start.
@@ -342,8 +384,10 @@ async(2, VPC) · ops(1): gx = 380 / 660, region_x 880, x_k = 1000 / 1280 / 1560 
 - Regional services (S3, SQS, SNS, EventBridge, DynamoDB, Lambda, Bedrock, Secrets Manager, KMS, CloudWatch,
   ECR, CodePipeline, a WAF fronting an ALB) → regional columns in any track, or **any** grid column in a non-VPC
   track (outside the VPC box vertically).
-- **VPC box as an edge source** ("every workload in the VPC", ops track): leave the box bottom straight down:
-  `exitX = (x_target + 60 − vpc_x) / vpc_w` (3 decimals), `exitY = 1`, `entryX = 0.5`, `entryY = 0`.
+- **VPC box as an edge source** ("every workload in the VPC", ops track above): leave the box **top** in a gap
+  channel and enter the ops node from the **side**: `exitX = (channel_x − vpc_x) / vpc_w` (4 decimals), `exitY = 0`,
+  one waypoint `(channel_x, ops node y-centre)`, `entryX = 1` (node left of the channel) or `0` (right of it),
+  `entryY = 0.5`. The lines cross the CI/CD track; crossings hop (`jumpStyle=arc`).
 
 **Step pill (edge value starts with it; colour = track colour):**
 
@@ -374,7 +418,7 @@ icon style as usual with `labelWidth=170;spacingTop=4`.
 **Flow edge styles** (`{C}` = track colour; add the port string `exitX=…;exitY=…;entryX=…;entryY=…;` with Dx/Dy 0):
 
 ```
-sync    edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=16;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=3;strokeColor={C};endArrow=block;endFill=1;endSize=7;fontSize=14;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;spacing=4;
+sync    edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=16;orthogonalLoop=1;jettySize=auto;html=1;jumpStyle=arc;jumpSize=12;strokeWidth=3;strokeColor={C};endArrow=block;endFill=1;endSize=7;fontSize=14;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;spacing=4;
 async   …same…;dashed=1;dashPattern=8 6;
 control …same…;strokeWidth=2;endArrow=open;dashed=1;dashPattern=2 4;      (DNS, WAF inspect, secrets/KMS, responses)
 ```
@@ -383,34 +427,49 @@ No `whiteSpace=wrap` on edges: it wraps labels word by word.
 
 ---
 
-## Architecture page — legend and title context line
+## Legend (both pages — one component)
 
-- **Legend** (`id="legend"`, parent 1): `x = border_w − 560`, `y = cloud_y + cloud_h + 30`, `w = 520`, `h = 130`;
-  same card style as the Flow legend. List only the edge kinds drawn (request path, data access, image pull,
-  replication). Re-place it after the wrap rule changes `border_w`.
-- **Title context line**: a grey 18px line under the title name, e.g.
-  `AWS · ap-south-1 (Mumbai) · 3 AZ · Production`. Title cell `w = 760`.
+A white card with **real line samples** (short edges with the exact style of the kinds drawn) and text, top right
+on both pages. Ids: `legend*` on the Architecture page, `f-legend*` on Flow pages (the validator ignores legend
+parts when counting edges).
+
+```
+card     id legend | f-legend, x0 = border_w − 40 − w, y0 = 30, w = 32 + 280·columns, h = 92 + 28·(rows − 1)
+         style rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D1D5DB;align=left;verticalAlign=top;
+heading  id <card>-head, text "Legend" (bold 15px) at (x0 + 16, y0 + 10), 200×26
+row i, column c   y = y0 + 56 + 28·i,  x = x0 + 16 + 280·c   (≤ 4 rows per column)
+  sample edge  id <card>-s<c><i>, sourcePoint (x, y) → targetPoint (x + 54, y), style endArrow=none;html=1;rounded=0;strokeWidth=…;strokeColor=…;(dashed…)
+  text         id <card>-t<c><i>, at (x + 64, y − 12), 200×24, style text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#374151;
+```
+
+Architecture page: one row per edge kind drawn (request path, data access, image pull, replication, async).
+Flow page: one row per track used (track colour, solid), then a column with the three patterns in `#374151`
+(Synchronous call · Async / event / deploy · Control, DNS, response). Re-place the card after the wrap rule
+changes `border_w`.
+
+**Title context line**: a grey 18px line under the title name, e.g. `AWS · ap-south-1 (Mumbai) · 3 AZ ·
+Production`. Title cell `w = 760`.
 
 ## Architecture archetypes without AZ rows (stage groups)
 
 Use when the design has no AZ-replicated VPC tier (serverless, managed services, data pipelines). The validator's
-wrap/lane checks only apply when `az1` exists; scope checks still apply. Region baseline row stays at y=65.
+wrap/lane checks only apply when `az1` exists; scope checks still apply. The service band stays on top (cards).
 
 ```
-stage group   parent = region, x_0 = 85, y = 260, gap 100 between groups (arrows and labels live there)
+stage group   parent = region, x_0 = 85, y = 300 + 240·(band rows − 1), gap 100 between groups (arrows and labels live there)
               w = 260 (one icon column) or 480 (two)       h = 60 + 220·m   (m = icons stacked in the tallest group)
 icon in group x = 70 (one column) or 70 / 290 (two), y = 60 + 220·j        (parent = the group)
-region_w = 85 + Σ w + 100·(n − 1) + 85        region_h = 260 + max_h + 85
+region_w = max(85 + Σ w + 100·(n − 1) + 85, widest band row + 80)        region_h = stage_y + max_h + 85
 cloud_w  = 247 + region_w + 85                cloud_h  = 285 + region_h + 85
-border_w = 260 + cloud_w + 113                border_h = cloud_h + 480   (border y = −40; legend below the cloud)
+border_w = 260 + cloud_w + 113                border_h = cloud_h + 370   (border y = −40)
 users    x = 60, y-centre = the entry service's absolute y-centre
 ```
 
 Stage group style: `rounded=1;arcSize=3;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#94A3B8;dashed=1;dashPattern=6 4;strokeWidth=2;verticalAlign=top;align=left;spacingLeft=16;spacingTop=10;fontSize=16;fontStyle=1;fontColor=#334155;`
 
-Baseline and edge-security services keep their scope slots: CloudWatch / CloudTrail / KMS in the regional row,
-IAM and Route 53 in the global band, a WAF in the regional row (ALB / API Gateway) or global band (CloudFront) -
-never inside a stage group.
+Baseline and edge-security services stay in the service band: CloudWatch / CloudTrail / KMS in `svc-ops`, IAM and
+Route 53 in `glb-global`, a WAF in `svc-ops` (ALB / API Gateway) or `glb-global` (CloudFront) — never inside a stage
+group. Stage groups hold the workload's own pipeline (API, compute, data, integration).
 
 When some stages are VPC-bound (MSK, Redshift, OpenSearch in VPC), wrap **those groups** in a VPC container
 (`parent = region`, 40px padding around the groups it holds, groups become children of the VPC) and keep the
@@ -421,7 +480,13 @@ others in the region.
 | Wrong | Correct |
 |-------|---------|
 | containers left at the old 1640/2225/2395/2727 widths | wrap rule (rule 1); D1 = 1110/1695/1865/2197 |
-| rows not re-centred after a width change | rule 2 |
+| rows not re-centred after a width change | rule 2 (re-centre every card row) |
+| regional services as one long flat icon row | category cards in the service band, ≤ 5 icons per card |
+| cluster lane placed before the AZ cells | lane block **after** az1..azN (filled subnets drawn later hide it) |
+| replication edge leaving the writer's bottom | right side → channel 30px right → replica's right side |
+| ECR edge entering ECR's bottom (its label) | end on the `svc-delivery` card's bottom border under ECR |
+| legend made of Unicode line glyphs | shared legend component with real line samples |
+| Flow tracks with request on top | fixed order: ops → delivery → pipeline → ai → async → request (bottom) |
 | AZ height 720 / spacing 820 | **340** / **460** |
 | subnet height 580 | **250** |
 | public w=300 holding 2 icons | **380** |
@@ -434,7 +499,7 @@ others in the region.
 | border strokeWidth=2 | **3** |
 | fontSize=14 on icons | **18** |
 | WAF with parent=1, or a WAF edge on the Architecture page | scope rule above; Flow-page edge only |
-| Route 53 inline / Route 53 → IGW | global band; Flow: `Users → Route 53` DNS step |
+| Route 53 inline / Route 53 → IGW | `glb-global` card; Flow: `Users → Route 53` DNS step |
 | Flow nodes parented to the scope boxes | parent `1`, absolute coordinates |
 | Flow page as one spine row with 5–8 arrows | tracks + numbered steps + steps panel (`flow-design.md`) |
 | Flow edge leaving an icon through its bottom | left/right/top port + gap channel waypoints |

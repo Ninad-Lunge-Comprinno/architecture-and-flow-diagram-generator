@@ -98,8 +98,8 @@ unclear (for example "Do orders trigger any background processing?").
 | **Data / analytics pipeline** | ingestion → processing → lake/warehouse → BI | stage groups: Ingest → Process → Store → Catalog & Query → Consume; VPC container only around VPC-bound stages |
 | **Hybrid** | on-prem or another cloud connected by Direct Connect / VPN | either of the above plus a `Corporate data center` group outside the AWS Cloud, linked to the VGW/TGW |
 
-Copy the frame, logo, title, baseline regional row and global band from the
-skeleton in every archetype. Delete the VPC/AZ cells for stage-group layouts.
+Copy the frame, logo, title, legend and service band (global card + Ops &
+security card) from the skeleton in every archetype. Delete the VPC/AZ cells for stage-group layouts.
 
 **Start with the skeleton (three-tier VPC archetype).** `references/skeleton-3az.drawio.xml` is a ready-made
 blank 3-AZ architecture with the correct frame, real logo, all containers at the
@@ -156,8 +156,9 @@ services, connections, or infrastructure.
 
 **Baseline services are always included.** Every production AWS architecture
 should show CloudWatch (monitoring), CloudTrail (audit), KMS (encryption), and
-IAM (identity). Add these to the regional services row (CloudWatch, CloudTrail,
-KMS) and global band (IAM) even if the user doesn't explicitly request them.
+IAM (identity). They live in the service band — the `svc-ops` card (CloudWatch,
+CloudTrail, KMS) and the `glb-global` card (IAM) — even if the user doesn't
+explicitly request them.
 They represent essential operational hygiene. Other security services (WAF,
 Secrets Manager, GuardDuty, etc.) are optional — include only when the user
 specifies them or the architecture requires them.
@@ -185,16 +186,19 @@ decorative, inferred, and all-to-all arrows.
    committed at `.kiro/skills/arch-diagram/references/skeleton-3az.drawio.xml`. If
    it is missing, stop and tell the user — never rebuild the containers by hand.
 2. Replace `PROJECT_NAME` on both pages (the title reads `<Project> Architecture Diagram` on the Architecture page and `<Project> Flow Diagram` on the Flow page) and fill in the metadata. The skeleton ships the baseline
-   (CloudWatch, CloudTrail, KMS in the regional row; IAM in the global band) live; Secrets Manager, ACM and ECR
-   are commented optional slots — uncomment only what is requested or required (ECR whenever there is an
-   ECS/EKS lane). For Scenario B/D (no VPC / non-AWS) delete the VPC, AZ, IGW and ALB cells.
+   (CloudWatch, CloudTrail, KMS in the `svc-ops` card; IAM in the `glb-global` card) live. Every other regional or
+   global service goes into the card of its category (cheatsheet "Service band": Ops & security, CI/CD, Messaging,
+   Data & storage, AI / ML, Application; ≤ 5 icons per card, rows of cards centred, VPC moved down 240 per extra
+   row). ECR (in a CI/CD card) whenever there is an ECS/EKS lane. For Scenario B/D (no VPC / non-AWS) delete the VPC, AZ, IGW and ALB cells.
 3. Look up every coordinate you need in `references/coords-cheatsheet.md` — presets first, formulas
    otherwise. After **any** change to the subnet columns (2-icon subnet, dual lanes, a lane) re-apply the
-   **wrap rule** to the five containers and the border, and **re-centre** the regional row and global band.
+   **wrap rule** to the five containers and the border, **re-centre** every card row, and move the legend
+   (`x = border_w − 40 − w`).
 4. Add service icons into the subnet slots (uncomment the SLOT comments and
    fill in `resIcon` and `fillColor` from the cheatsheet).
 5. If compute spans AZ rows, uncomment the cluster lane block and fill in the
-   lane label and task icon stencil.
+   lane label and task icon stencil. **Keep the lane block after the AZ cells** — siblings paint in file order and
+   the filled subnets would hide an earlier lane (validator: `covers it`). Task labels stay one line.
 6. Add edges (all `parent="1"`) with the **semantic edge styles** (cheatsheet "Edge styles"), and keep only
    the legend rows for the edge kinds you drew. Fill in the title context line.
 7. Build the Flow page from `references/flow-design.md` (read `references/example-flow.drawio.xml` once for
@@ -209,8 +213,17 @@ decorative, inferred, and all-to-all arrows.
    Scenario B-VPC false positive re-run with `--allow scenario-b` and state the reason. CI also runs the
    validator and its regression test.
 
-Do not write the container frame, logo, title block, or regional services row
-from scratch — they are already in the skeleton with the correct values.
+Do not write the container frame, logo, title block, legend, or service band
+from scratch — they are already in the skeleton with the correct values. Read
+`references/example-architecture.drawio.xml` once for a filled, validated
+Architecture page (two card rows, lane after the AZs, replication channel, ECR
+pull ending on its card) — copy its look, never its services.
+
+**Both pages must look like one designer drew them**: same title block and
+context line, same legend component (top right), same palette (Flow tracks =
+service-card colours = edge colours), same two-line labels, same 3px rounded
+lines with arc jumps, pills for edge labels (outline tags on the Architecture
+page, numbered step pills on the Flow page). See house-style §16.
 
 **Use the coordinate system, icon sizes, container styles, and parent/child
 nesting documented in `references/coords-cheatsheet.md` exactly.** Read
@@ -238,7 +251,9 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
 #### A. Canvas and frame
 1. **Canvas** — `mxGraphModel` has `pageWidth="850" pageHeight="1100"`. Outer
    border: `rounded=0; strokeColor=#000000; strokeWidth=3; fillColor=#FFFFFF` (white, first cell on the page).
-   NOT `strokeColor=#0066CC` or `fillColor=default`. Architecture border: width `cloud_x + cloud_w + 113` (2570 for the shipped skeleton), height 2600; Flow border 2500×1200.
+   NOT `strokeColor=#0066CC` or `fillColor=default`. Architecture border: width `cloud_x + cloud_w + 113` (2570 for the shipped skeleton), height `cloud_h + 370`;
+   Flow border from the Flow grid (cheatsheet). Both pages carry the shared **legend** card top right
+   (`legend` / `f-legend`, real line samples, only the kinds drawn).
 2. **Logo** — brand/f-brand style includes `strokeColor=none`. Base64 blob is the
    full Comprinno logo copied from the skeleton. No truncated placeholder blob, never re-encoded from a local file.
 3. **Title block** — both pages have project name, Version, Date, Creator, Reviewer.
@@ -271,9 +286,8 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
     ECR, ACM, Secrets Manager, KMS, CloudWatch, CloudTrail, Lambda → `parent=region`.
     IGW, ALB, subnets, lanes, compute → `parent=vpc` or deeper. No compute icon
     floating directly as a `vpc` child without a subnet or lane parent.
-11. **S3 placement** — S3 as CloudFront static-site origin → cloud band. S3 as primary
-    application data store → regional row alongside compute. S3 must NOT be buried in
-    the security/monitoring baseline row (Secrets Manager, CloudWatch, KMS).
+11. **S3 placement** — S3 as CloudFront static-site origin → `glb-global` card. S3 as primary
+    application data store → `svc-data` card. S3 must NOT be put in the `svc-ops` card.
 12. **Multi-environment** — diagram contains only the environment the user requested
     (default: prod only). No Dev/QA VPC unless explicitly asked.
 
@@ -313,11 +327,11 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
     **Task icon labels**: Use the task type ("Fargate Task", "EC2 Node", "Worker") — NOT the
     cluster name. The cluster name goes in the lane label only.
 16. **IGW placement** — vpc-relative `x=-60 y=650`. Straddles the VPC left border.
-17. **Row spacing** — regional row and global band are each **centred in their own container** at 180px
-    pitch (`start_x = round_half_up((container_w − (n×120 + (n−1)×60))/2)`). Re-centre after any icon add/delete
-    or width change; the validator fails an off-centre row.
-18. **WAF placement** — by scope, **no edge on the Architecture page**. Fronting CloudFront: global band
-    (`parent=cloud`, y=70). Fronting an ALB: regional row (`parent=region`, y=65). Never `parent=1`, never inside
+17. **Service band** — regional services in category cards (`svc-*`), global ones in `glb-global`; card
+    `w = 68 + 160·n`, icons at `x = 72 + 160·k, y = 25`; cards 30px apart; every row centred; rows at
+    `y = 40 + 240·r`; VPC `y = 300 + 240·(rows − 1)`. Validator checks all of it.
+18. **WAF placement** — by scope, **no edge on the Architecture page**. Fronting CloudFront: `glb-global` card.
+    Fronting an ALB / API Gateway: `svc-ops` card. Never `parent=1`, never inside
     the VPC. The WAF → target association is a dashed "inspect" edge on the Flow page.
 
 ---
@@ -325,13 +339,13 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
 #### E. Route 53, CloudFront, and inbound path
 
 19. **Route 53 placement** — Route53 is DNS resolution, NOT part of the network request
-    path. It ALWAYS goes in the **global band** (`y=70`, x from the band formula, left of IAM), alongside IAM.
+    path. It ALWAYS goes in the **`glb-global` card** (first icon), alongside IAM.
     - Do NOT place Route53 inline with IGW — that implies it's a network hop, which is wrong.
     - Do NOT draw Route53 edges on the Architecture page — DNS is shown on Flow page only.
     - Route53 icon shows "DNS is managed" not "requests go through Route53".
     
 20. **CloudFront placement** — only present if user explicitly requested it:
-    - Inline at cloud-rel `x=72, y=1195` (same row as IGW).
+    - Inline at cloud-rel `x=72, y=1235` (same row as IGW; +240 per extra band row).
     - Path on Architecture: Users → CF → IGW → ALB (CloudFront IS a network hop).
     - If CloudFront is NOT requested, Users connects directly to IGW.
     
@@ -367,12 +381,18 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
       CloudWatch, KMS, and all other service connections belong on the **Flow page only**.
     The Architecture page shows *where services are deployed*, not *how they communicate*.
 28. **Baseline edge routing** — the ECR edge that exits a lane top (`exitY=0`)
-    MUST use horizontal waypoints at `y = vpc_abs_top − 12` (783 at default scale; the gap between the
-    regional-row labels and the VPC border) before turning toward the target. No exceptions. Edges from nested task icons create vertical lines.
+    MUST use horizontal waypoints at `y = vpc_abs_top − 12` (823 with one band row; the gap between the
+    service band and the VPC border) before turning toward the target, and ends on the **card** holding the
+    target (`svc-delivery`, `entryY=1`, `entryX` under the ECR icon) — never through the icon's label. No
+    exceptions. Edges from nested task icons create vertical lines.
 29. **Multi-DB edges** — when EKS/ECS connects to two icons in the same db subnet
     (e.g. RDS + DocumentDB), use distinct exit/entry points: primary via computed
     exitY (left entry), secondary via entryY=0 (top entry). Never two edges from
     the identical exit point to adjacent icons.
+29b. **No bottom ports, no collisions, no hidden content** — no edge leaves or enters an icon through its bottom
+    (label); no edge runs through another icon or its label; replication runs primary right side → channel 30px
+    right → replica right side; no filled container drawn over earlier content. Validator: `through its bottom`,
+    `runs through`, `covers it`.
 30. **EKS/ECS→DB exitY** — use `(db_abs_yc − lane_abs_top) / lane_h` to **three decimals**
     (0.077 / 0.491 / 0.905 at default scale), not 0.5. The line must be straight: the validator fails any jog
     over 2px.
@@ -398,10 +418,11 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
     → Region box outside the VPC; global (CloudFront, Route 53, IAM, a WAF fronting CloudFront) → Cloud box outside
     the Region; actors and external systems → outside the cloud.
 35. **Tracks** — one tinted strip per journey type the system really has (`request` always; `async`,
-    `pipeline`, `ai`, `delivery`, `ops` only with real services). VPC tracks contiguous; every node inside its
-    track strip; ≤ 5 tracks.
+    `pipeline`, `ai`, `delivery`, `ops` only with real services), in the fixed order top → bottom: ops, delivery,
+    pipeline, ai, async, **request (bottom)**. Every node inside its track strip; ≤ 5 tracks.
 36. **Grid** — nodes on the column × track grid from the cheatsheet; equal y-centres for straight edges; bent
-    edges use gap-channel waypoints; **no port on the bottom of an icon**.
+    edges use gap-channel waypoints; **no port on the bottom of an icon; no edge through an icon or its label**
+    (remaining crossings hop with `jumpStyle=arc`).
 37. **Steps** — every edge has a unique step pill and a ≤ 3-word label; the steps panel has exactly one row per
     pill (hop · what happens · protocol); a detailed flow has 10–20 steps (validator minimum 6). Solid = sync,
     dashed = async/deploy, dotted = control/DNS/response.
@@ -446,11 +467,11 @@ The Architecture page shows network hops only.
 ```
 Is CloudFront requested?
 ├── NO → Inbound path: Users → IGW → ALB → cluster
-│        Route53 in global band (y=70), NO edge to it
+│        Route53 in the glb-global card, NO edge to it
 │
 └── YES → Inbound path: Users → CloudFront → IGW → ALB → cluster
-          CloudFront inline at (72, 1195)
-          Route53 in global band (y=70), NO edge to it
+          CloudFront inline at (72, 1235)
+          Route53 in the glb-global card, NO edge to it
 ```
 
 **Route53 edges go on Flow page only** — show DNS resolution in the request flow,
@@ -501,7 +522,7 @@ Before placing any icon, check:
 ├── Icon in left gutter (between cloud-left and IGW)?
 │   └── Calculate: icon_abs_right = cloud_x + icon_cloud_rel_x + 120
 │       Is icon_abs_right + 40 > IGW_abs_x (532)?
-│       ├── YES → ❌ OVERLAP — move icon to global band (y=70) or remove
+│       ├── YES → ❌ OVERLAP — move icon to the glb-global card or remove
 │       └── NO → ✓ Fits
 │
 ├── Two icons at same (x,y)?
@@ -570,7 +591,7 @@ Re-run the validator with `--allow scenario-b` and note the reason in the delive
 
 **Scenario E — 2-AZ layout, no CDN**
 - Only two AZ rows: az1 y=80, az2 y=540. No az3.
-- igw_y = 190 + 230*(2−1) = 420. users_y = 795 + 420 = 1215.
+- igw_y = 190 + 230*(2−1) = 420. users_y = 835 + 420 = 1255 (one band row).
 - No CloudFront icon invented. Inbound path: Users → IGW → ALB.
 - VPC height and lane height recalculated from N=2 formulas.
 

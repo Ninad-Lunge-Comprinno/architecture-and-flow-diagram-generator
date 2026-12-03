@@ -73,6 +73,7 @@ sources (most authoritative first):
 | `.kiro/skills/arch-diagram/references/house-style.md` | Hierarchy, container styles, colours, edge rules, visual language (no numbers) |
 | `.kiro/skills/arch-diagram/references/flow-design.md` | Flow page design: tracks, pattern library, detail checklist, ports and channels |
 | `.kiro/skills/arch-diagram/references/example-flow.drawio.xml` | Worked Flow example (validated) — look and density reference, not a topology |
+| `.kiro/skills/arch-diagram/references/example-architecture.drawio.xml` | Worked Architecture example (validated) — service band, z-order, routing, legend |
 | `.kiro/skills/arch-diagram/references/shapes-*.md` | AWS / Azure / GCP stencil catalogs |
 | `.kiro/steering/arch-diagram-conventions.md` | Always-on rules (no numbers; points to the cheatsheet) |
 | `diagram examples/Comprinno Architecture Template.drawio.xml` | Visual reference only — never copy its coordinates or topology |
@@ -100,10 +101,12 @@ into the correct container parent:
 
 Key placement rules the agent enforces (from the conventions file):
 
-- **Lambda is regional** — placed in the regional services row, not inside a VPC
+- **Lambda is regional** — placed in the `svc-app` card of the service band, not inside a VPC
   subnet (unless a VPC-attached Lambda with a subnet ENI is explicitly modelled).
-- **Route 53 is global** (always the cloud band; DNS, not a hop). **WAF follows what it protects:** global band when it
-  fronts CloudFront, regional row when it fronts an ALB; its association is a Flow-page edge only.
+- **Route 53 is global** (always the `glb-global` card; DNS, not a hop). **WAF follows what it protects:** global card
+  when it fronts CloudFront, `svc-ops` card when it fronts an ALB; its association is a Flow-page edge only.
+- **Service band:** regional services are grouped into category cards (Ops & security, CI/CD, Messaging, Data &
+  storage, AI / ML, Application) styled like the Flow tracks, so both pages share one visual language.
 - **CloudFront** sits inline with the IGW/ALB row so the inbound path
   `Users → CloudFront → IGW → ALB` is a straight horizontal line.
 - Every compute cluster (ECS, EKS) gets a dashed baseline edge to **ECR** for
@@ -119,9 +122,9 @@ The agent applies house-style constants and derives positions with the formulas 
 
 - **Wrap rule:** containers always wrap their content — `az_w = content_right + 40`, `vpc_w = 520 + az_w + 65`,
   `region_w = 85 + vpc_w + 85`, `cloud_w = 247 + region_w + 85`, `border_w = 260 + cloud_w + 113` — and the regional
-  row and global band are re-centred after every change. Shipped skeleton (D1): AZ 1110, VPC 1695,
+  card rows of the service band are re-centred after every change. Shipped skeleton (D1): AZ 1110, VPC 1695,
   Region 1865, Cloud 2197, border 2570.
-- **Fixed:** Cloud `x=260 y=250 h=2115`; Region `x=247 y=285 h=1745`; VPC `x=85 y=260 h=1405`; AZ rows
+- **Fixed:** Cloud `x=260 y=250 h=2155`; Region `x=247 y=285 h=1785`; VPC `x=85 y=300 h=1405` (+240 per extra card row); AZ rows
   `y=80 / 540 / 1000; h=340; spacing=460`; icons 120×120, y=65 in a 250-high subnet.
 - **Subnet columns:** `public x=35 | 40 | app | 40 | db`; width 300 (1 icon) / 380 (2); app with a lane = `lane_w + 55`.
 - **Hierarchy:** nested `cloud → region → vpc → az → subnet → icon`; scope is the parent chain. The **Flow page is flat**
@@ -147,7 +150,7 @@ The agent emits draw.io's uncompressed format directly:
 
     <!-- containers (Cloud, Region, VPC, AZ, subnet, lane) -->
     <mxCell id="cloud" parent="1" value="AWS Cloud" style="points=...;..." vertex="1">
-      <mxGeometry x="260" y="250" width="2197" height="2115" as="geometry" />
+      <mxGeometry x="260" y="250" width="2197" height="2155" as="geometry" />
     </mxCell>
 
     <!-- resource icons -->
@@ -219,5 +222,6 @@ Deliverables are one editable `.drawio.xml` with one Architecture page and one
 Flow page. The Flow page is organised in tracks (request, async, pipeline, AI/ML,
 CI/CD, ops) with numbered steps and a steps panel; the validator enforces track
 membership, a legend, at least 6 numbered steps, a one-to-one match between edge
-step pills and panel rows, and no edge ports on the bottom of an icon (labels).
+step pills and panel rows, and no edge ports on the bottom of an icon (labels). On both pages it also fails an
+edge that runs through an icon or its label, and a filled container drawn over earlier content (z-order).
 Extra `Flow – <Journey>` pages are added only when requested or clearly needed.

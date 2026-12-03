@@ -79,6 +79,12 @@ def add_icon(xml, **kw):
     return xml.replace("</root>", ICON.format(**kw) + "    </root>", 1)
 
 
+def recentre_band(xml):
+    """Service band: svc-ops card (3 icons) centred in the Region, glb-global card (1 icon) centred in the Cloud."""
+    xml = set_geom(xml, "svc-ops", x=rhu((geom("region", xml)[2] - geom("svc-ops", xml)[2]) / 2))
+    return set_geom(xml, "glb-global", x=rhu((geom("cloud", xml)[2] - geom("glb-global", xml)[2]) / 2))
+
+
 def relayout(xml, pub_w=300, app_w=355, db_w=300):
     """Re-lay the skeleton for other subnet widths using the wrap rule (independent re-implementation)."""
     app_x = 35 + pub_w + 40
@@ -96,10 +102,7 @@ def relayout(xml, pub_w=300, app_w=355, db_w=300):
     xml = set_geom(xml, "region", width=reg_w)
     xml = set_geom(xml, "cloud", width=cld_w)
     xml = set_geom(xml, "border", width=260 + cld_w + 113)
-    start = rhu((reg_w - 480) / 2)
-    for k, cid in enumerate(("cloudwatch", "cloudtrail", "kms")):
-        xml = set_geom(xml, cid, x=start + 180 * k)
-    return set_geom(xml, "iam", x=rhu((cld_w - 120) / 2))
+    return recentre_band(xml)
 
 
 def with_fw(xml, rewrap=True, pub_x=None):
@@ -117,10 +120,7 @@ def with_fw(xml, rewrap=True, pub_x=None):
     if rewrap:
         for cid in ("vpc", "region", "cloud", "border"):
             xml = set_geom(xml, cid, width=geom(cid, xml)[2] + shift)
-        reg_w = geom("region", xml)[2]
-        for k, cid in enumerate(("cloudwatch", "cloudtrail", "kms")):
-            xml = set_geom(xml, cid, x=rhu((reg_w - 480) / 2) + 180 * k)
-        xml = set_geom(xml, "iam", x=rhu((geom("cloud", xml)[2] - 120) / 2))
+        xml = recentre_band(xml)
     if 'id="ecslane"' in xml:
         xml = set_geom(xml, "ecslane", x=geom("ecslane", xml)[0] + shift)
         xml = set_geom(xml, "ecsbadge", x=geom("ecsbadge", xml)[0] + shift)
@@ -139,12 +139,10 @@ def with_node_group(xml, group_parent="ecslane"):
 
 
 def with_regional_waf(xml, edge=False):
-    """Add a regional WAF as the 4th regional-row icon and re-centre the row (start_x from the wrap rule)."""
-    reg_w = geom("region", xml)[2]
-    start = rhu((reg_w - (4 * 120 + 3 * 60)) / 2)
-    for k, cid in enumerate(("cloudwatch", "cloudtrail", "kms")):
-        xml = set_geom(xml, cid, x=start + 180 * k)
-    xml = add_icon(xml, i="waf", p="region", l="AWS WAF", f="#DD344C", r="waf", x=start + 540, y=65)
+    """Add a regional WAF as the 4th icon of the svc-ops card (w = 68 + 160·4) and re-centre the card."""
+    xml = set_geom(xml, "svc-ops", width=68 + 160 * 4)
+    xml = add_icon(xml, i="waf", p="svc-ops", l="AWS WAF", f="#DD344C", r="waf", x=552, y=25)
+    xml = recentre_band(xml)
     if edge:
         xml = xml.replace("</root>", EDGE.format(i="e-waf", s="waf", t="alb", extra="") + "    </root>", 1)
     return xml
@@ -154,15 +152,15 @@ def no_entry(xml):
     return re.sub(r'<mxCell id="(igw|alb)".*?</mxCell>\n', "", xml, flags=re.S)
 
 
-FLOW_SLOTS = [  # (id, label, stencil, fill, x, y) — preset F1 slots from the cheatsheet "Flow page (v2)"
-    ("fn-users", "Users", "users", "#232F3E", 120, 400),
-    ("fn-cf", "CloudFront", "cloudfront", "#8C4FFF", 380, 400),
-    ("fn-alb", "ALB", "application_load_balancer", "#8C4FFF", 720, 400),
-    ("fn-ecs", "ECS Fargate", "ecs", "#ED7100", 1000, 400),
-    ("fn-rds", "Aurora", "aurora", "#C925D1", 1280, 400),
-    ("fn-s3", "S3", "s3", "#7AA116", 1560, 400),
-    ("fn-r53", "Route 53", "route_53", "#8C4FFF", 380, 640),
-    ("fn-waf", "AWS WAF", "waf", "#DD344C", 380, 960),
+FLOW_SLOTS = [  # (id, label, stencil, fill, x, y) — preset F1 slots: ops track y=400, request track y=720 / 960
+    ("fn-users", "Users", "users", "#232F3E", 120, 720),
+    ("fn-cf", "CloudFront", "cloudfront", "#8C4FFF", 380, 720),
+    ("fn-alb", "ALB", "application_load_balancer", "#8C4FFF", 720, 720),
+    ("fn-ecs", "ECS Fargate", "ecs", "#ED7100", 1000, 720),
+    ("fn-rds", "Aurora", "aurora", "#C925D1", 1280, 720),
+    ("fn-s3", "S3", "s3", "#7AA116", 1560, 720),
+    ("fn-r53", "Route 53", "route_53", "#8C4FFF", 380, 960),
+    ("fn-waf", "AWS WAF", "waf", "#DD344C", 380, 400),
 ]
 
 
@@ -186,6 +184,16 @@ def extra_page(xml, name):
     page = page[:page.index("  </diagram>") + len("  </diagram>\n")]
     page = page.replace('name="Flow" id="flow-page"', f'name="{name}" id="flow-page-2"', 1)
     return xml.replace("</mxfile>", page + "</mxfile>", 1)
+
+
+def lane_first(xml):
+    """Move the cluster lane block (lane, badge, tasks) before az1, as an agent did in a real output."""
+    blk = "".join(re.search(r'        <mxCell id="%s".*?</mxCell>\n' % c, xml, re.S).group(0)
+                  for c in ("ecslane", "ecsbadge", "ecs1", "ecs2", "ecs3"))
+    for c in ("ecslane", "ecsbadge", "ecs1", "ecs2", "ecs3"):
+        xml = re.sub(r'        <mxCell id="%s".*?</mxCell>\n' % c, "", xml, count=1, flags=re.S)
+    i = xml.index('        <mxCell id="az1"')
+    return xml[:i] + blk + xml[i:]
 
 
 def drop_cell(page, cid):
@@ -259,8 +267,12 @@ def main():
         ("AZ wider than content (old 1640 default)", set_geom(set_geom(set_geom(ok, "az1", width=1640), "az2", width=1640), "az3", width=1640), "wrap rule", ()),
         ("VPC width off", set_geom(ok, "vpc", width=geom("vpc", ok)[2] + 30), "vpc width", ()),
         ("border still 3100", set_geom(ok, "border", width=3100), "border width", ()),
-        ("regional row not re-centred", set_geom(ok, "kms", x=geom("kms", ok)[0] + 120), "regional services row is not centred", ()),
-        ("global band not re-centred", set_geom(ok, "iam", x=geom("iam", ok)[0] + 200), "global band is not centred", ()),
+        ("service card row not re-centred", set_geom(ok, "svc-ops", x=geom("svc-ops", ok)[0] + 120), "is not centred", ()),
+        ("service card width wrong for its icons", set_geom(ok, "svc-ops", width=600), "w = 68 + 160", ()),
+        ("icon misplaced inside a service card", set_geom(ok, "kms", x=400), "x = 72 + 160", ()),
+        ("global card not re-centred", set_geom(ok, "glb-global", x=geom("glb-global", ok)[0] + 200), "is not centred", ()),
+        ("Architecture legend missing", re.sub(r'        <mxCell id="legend" .*?</mxCell>\n', "", ok, count=1, flags=re.S), "missing legend card", ()),
+        ("lane placed before the AZ cells (hidden by subnets)", lane_first(ok), "covers it", ()),
         ("flow VPC box missing", re.sub(r'<mxCell id="f-vpc".*?</mxCell>\n', "", ok, flags=re.S), "missing scope box 'f-vpc'", ()),
         ("flow scope box is a container", re.sub(r'(<mxCell id="f-region".*?style="[^"]*)container=0', r'\1container=1', ok, count=1, flags=re.S), "must be decorative", ()),
         ("flow node parented to a box", ok.replace('id="f-task" parent="1"', 'id="f-task" parent="f-vpc"'), "Flow page is flat", ()),
@@ -270,7 +282,7 @@ def main():
         ("flow title metadata missing", ok.replace("Creator: To be filled", ""), "missing 'Creator'", ()),
         ("flow VPC node outside the VPC box", set_geom(ok, "f-task", x=1900), "VPC-bound but sits outside", ()),
         ("Flow nodes at the documented slots pass", with_flow_slots(ok), None, ()),
-        ("Flow: S3 dropped inside the VPC box", with_flow_slots(ok, {"fn-s3": (1180, 500)}), "regional service", ()),
+        ("Flow: S3 dropped inside the VPC box", with_flow_slots(ok, {"fn-s3": (1000, 960)}), "regional service", ()),
         ("Flow: Route 53 inside the Region box", with_flow_slots(ok, {"fn-r53": (900, 910)}), "global service", ()),
         ("Flow: ALB outside the VPC box", with_flow_slots(ok, {"fn-alb": (1820, 430)}), "VPC-bound but sits outside", ()),
         ("blank-box ACM stencil", add_icon(ok, i="acm", p="region", l="ACM", f="#DD344C", r="certificate_manager", x=1500, y=65), "unknown resIcon", ()),
@@ -278,9 +290,9 @@ def main():
         ("WAF with parent=1 fails", add_icon(ok, i="waf", p="1", l="AWS WAF", f="#DD344C", r="waf", x=1300, y=65), "WAF 'waf' has parent '1'", ()),
         ("WAF edge on the Architecture page", with_regional_waf(ok, edge=True), "Flow page only", ()),
         ("VPC re-parented without shifting (drift)", re.sub(r'(<mxCell id="vpc" parent=")region"', r'\1cloud"', ok, count=1), "not visually inside", ()),
-        ("KMS in the global band", re.sub(r'(<mxCell id="kms" parent=")region"', r'\1cloud"', ok, count=1), "regional service", ()),
+        ("KMS in the global band", re.sub(r'(<mxCell id="kms" parent=")svc-ops"', r'\1cloud"', ok, count=1), "regional service", ()),
         ("ALB outside the VPC", re.sub(r'(<mxCell id="alb" parent=")vpc"', r'\1cloud"', ok, count=1), "VPC-bound but sits outside", ()),
-        ("IAM inside the Region box", re.sub(r'(<mxCell id="iam" parent=")cloud"', r'\1region"', ok, count=1), "global service", ()),
+        ("IAM inside the Region box", re.sub(r'(<mxCell id="iam" parent=")glb-global"', r'\1region"', ok, count=1), "global service", ()),
     ]
     full = with_example_flow(ok)
     cases += [
@@ -292,7 +304,8 @@ def main():
         ("edge step not in the panel", with_example_flow(ok, lambda p: p.replace("&gt;O3&lt;/span&gt;&amp;nbsp;decrypt", "&gt;O9&lt;/span&gt;&amp;nbsp;decrypt", 1)), "'O9' (edge 'o3') is missing from the steps panel", ()),
         ("same step on two edges", with_example_flow(ok, lambda p: p.replace("&gt;O3&lt;/span&gt;&amp;nbsp;decrypt", "&gt;O2&lt;/span&gt;&amp;nbsp;decrypt", 1)), "used on two edges", ()),
         ("too few numbered steps", with_example_flow(ok, lambda p: re.sub(r'(<mxCell id="(?!r1"|r2"|f-)[a-z]\d" edge="1".*?value=")[^"]*(")', r"\1\2", p, flags=re.S)), "numbered steps", ()),
-        ("edge leaves an icon through its bottom", with_example_flow(ok, lambda p: p.replace("exitX=1;exitY=0.8;", "exitX=0.5;exitY=1;", 1)), "through its bottom", ()),
+        ("edge leaves an icon through its bottom", with_example_flow(ok, lambda p: p.replace("exitX=0;exitY=0.8;", "exitX=0.5;exitY=1;", 1)), "through its bottom", ()),
+        ("edge straight through other icons", with_example_flow(ok, lambda p: p.replace("      </root>", EDGE.format(i="bad", s="f-users", t="f-redis", extra="exitX=1;exitY=0.5;entryX=0;entryY=0.5;") + "      </root>", 1)), "runs through", ()),
         ("node outside every track strip", with_example_flow(ok, lambda p: set_geom(p, "f-users", y=40)), "not inside any track strip", ()),
         ("track strip drawn over the nodes", with_example_flow(ok, lambda p: p.replace("</root>", re.search(r'        <mxCell id="f-track-ops".*?</mxCell>\n', p, re.S).group(0) + "      </root>", 1).replace(re.search(r'        <mxCell id="f-track-ops".*?</mxCell>\n', p, re.S).group(0), "", 1)), "must come before", ()),
     ]

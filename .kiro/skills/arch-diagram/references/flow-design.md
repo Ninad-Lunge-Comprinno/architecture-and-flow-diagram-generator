@@ -14,10 +14,11 @@ before your first Flow page: it is the reference for look, density and routing. 
 
 ```
 ┌ logo ─ title (+ context line) ───────────────────────────────────── legend ┐
-│▌CI/CD  │ actor │   AWS Cloud ┊ Region ┊                                     │  ← track strip (tinted band)
-│▌Request│ actor │ global cols ┊  ┌ VPC ───────────┐ regional cols         │
-│▌Async  │       │             ┊  │ VPC-bound cols │                       │
-│▌Ops    │       │             ┊  └────────────────┘ regional cols         │
+│▌Ops    │       │   AWS Cloud ┊ Region ┊   ops nodes (secrets, KMS, logs)    │  ← track strip (tinted band)
+│▌CI/CD  │ actor │             ┊        ┊   pipeline → build → registry       │
+│▌Async  │       │             ┊  ┌ VPC ───────────┐ queues, topics        │
+│▌Request│ actor │ global cols ┊  │ VPC-bound cols │ regional cols         │  ← request path at the bottom
+│        │       │             ┊  └────────────────┘                       │
 │ ┌ Flow steps ─────────────────────┐ ┌ Flow steps (cont.) ────────────┐ │
 │ │ ① Users → Route 53   what · protocol │ │ A1 API → SQS   what · protocol │ │
 └──────────────────────────────────────────────────────────────────────────────┘
@@ -31,7 +32,8 @@ before your first Flow page: it is the reference for look, density and routing. 
   other tracks) and a short verb phrase.
 - **The steps panel** below the cloud repeats every step as a table row: pill · hop · what happens · protocol.
   This is where the detail lives; arrows stay short.
-- **The legend** (top right) lists the tracks used and the three line patterns.
+- **The legend** (top right) is the shared legend component (same as the Architecture page): real line samples
+  for the tracks used and the three line patterns.
 
 ## 2. Tracks: pick the ones the system actually has
 
@@ -47,9 +49,10 @@ before your first Flow page: it is the reference for look, density and routing. 
 Rules:
 - `request` is mandatory. Add a track only when the system has services for it. **Never invent services to
   fill a track.** Two to four tracks is typical; five is the maximum on one page.
-- Order the tracks so that the tracks containing VPC-bound nodes are **contiguous** (the VPC box spans exactly
-  those tracks). The usual order is `delivery` (top, regional only) → `request` → `async` / `ai` /
-  `pipeline` → `ops` (bottom, regional only).
+- **Fixed order, top → bottom:** `ops` → `delivery` → `pipeline` → `ai` → `async` → `request`. Supporting
+  concerns sit on top, the user's journey at the bottom, closest to the steps panel. The VPC box spans from the
+  first track with a VPC-bound node down to `request`; a track inside that span keeps its regional nodes in the
+  regional columns (right of the VPC).
 - More than five journeys, or a second journey just as important as the first → add an extra page named
   `Flow – <Journey>` (for example `Flow – Nightly ETL`) with the same structure. Ask before adding one unless
   the user asked for several flows.
@@ -104,10 +107,12 @@ Each pattern lists its nodes in track order and the step sequence. Combine patte
 | **Ops baseline** | ops | VPC workloads → CloudWatch (logs · metrics); VPC workloads → Secrets Manager; Secrets Manager → KMS decrypt |
 
 Ops edges may use the **VPC box as the source** (meaning "every workload in the VPC"): one edge per concern,
-leaving the box bottom straight down to the ops node (cheatsheet gives the `exitX` formula).
+leaving the box **top** in a gap channel and entering the ops node from the side (cheatsheet gives the formula).
+They cross the CI/CD track; crossings hop (`jumpStyle=arc`).
 
 ## 5. Lines, pills, labels
 
+- **Same family as the Architecture page**: 3px lines (2px dotted), rounded corners, block arrows, arc jumps.
 - **Colour = track** (table above), **pattern = kind**: solid = synchronous call; dashed `8 6` = async /
   event / deploy; dotted `2 4` with an open arrow = control (DNS, WAF inspect, secret fetch) and responses.
 - **Step pill**: the edge value starts with the pill span (cheatsheet), then `&nbsp;` and a ≤ 3-word verb
@@ -131,8 +136,9 @@ Labels sit under icons, so the bottom of an icon is off-limits.
    lower takes the nearer channel when both turn down, so they never cross; mirror the rule when they turn up.
 5. **Request and response between the same pair** run as two parallel lines (ports 0.3 and 0.75) with the
    labels pushed apart (`mxGeometry x="-0.35"` and `x="0.35"`).
-6. **Keep a column clear** in any row a vertical channel or edge passes through. If two edges must cross,
-   move a node first; accept one crossing only when moving nothing removes it.
+6. **Keep a column clear** in any row a vertical channel or edge passes through. **No edge may run through an
+   icon or the label under it** (validator: `runs through`). If two edges must cross, move a node first; a
+   remaining crossing hops (`jumpStyle=arc`).
 7. Edges stay ≥ 30 px from container borders except where they cross them.
 
 ## 7. Before you save (Flow)
@@ -141,6 +147,7 @@ Labels sit under icons, so the bottom of an icon is off-limits.
 - [ ] Every node is in the scope box of its AWS scope **and** inside its track strip.
 - [ ] Every edge has a unique step pill; every step has a panel row; panel tokens = edge tokens.
 - [ ] Detail checklist (§3) walked for each track: entry, identity, routing, logic, data, async, response, ops.
+- [ ] Tracks in the fixed order (ops … request at the bottom).
 - [ ] No bottom ports on icons; bent edges have channel waypoints; no edge crosses an icon or a label.
-- [ ] Legend lists exactly the tracks used. Title has the context line.
+- [ ] Shared legend component lists exactly the tracks used. Title has the context line.
 - [ ] Names match the Architecture page (component name on Flow, service in its sub-line).

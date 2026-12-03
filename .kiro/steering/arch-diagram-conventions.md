@@ -12,7 +12,8 @@ editable Draw.io file with one architecture page and one primary flow page; do n
    topology. Never build containers from scratch.
 3. `references/house-style.md` — style strings and layout rules.
 4. `references/flow-design.md` + `references/example-flow.drawio.xml` — Flow page design (tracks, pattern library,
-   detail checklist, routing) and its worked example. Copy the look and density, never the services.
+   detail checklist, routing) and its worked example; `references/example-architecture.drawio.xml` — worked
+   Architecture page (service band, z-order, routing, legend). Copy the look and density, never the services.
 5. `diagram examples/Comprinno Architecture Template.drawio.xml` — visual style reference only. Do not copy its
    coordinates, topology, AZ count, service inventory or metadata.
 
@@ -43,7 +44,7 @@ make a diagram pass.
 - **Pick the archetype that fits** (SKILL.md): three-tier VPC (skeleton, 3 AZ by default; other N: cheatsheet N-AZ
   formulas) for AZ-replicated compute; stage groups for serverless, managed-service and data-pipeline systems. Do
   not force a serverless or pipeline system into empty AZ rows.
-- **Baseline services are always included:** CloudWatch, CloudTrail, KMS (regional row) and IAM (global band), even
+- **Baseline services are always included:** CloudWatch, CloudTrail, KMS (`svc-ops` card) and IAM (`glb-global` card), even
   if the user doesn't ask. Other security services (WAF, Secrets Manager, GuardDuty) are optional — only if
   requested or required by the architecture.
 - **Size each subnet to its content** and keep dimensions identical across AZ rows. Lane as only content:
@@ -52,7 +53,7 @@ make a diagram pass.
   stale/truncated blob; keep `strokeColor=none` on the logo cell.
 - **Cluster lanes:** lane label style, badge and task rules are in the cheatsheet. Tasks are children of the lane.
   Dual-lane `task_y` gets the +60 label-clearance offset only when the lane label wraps (cheatsheet).
-- **Lambda is regional:** place it in the regional services row (`parent=region`). Only a VPC-attached Lambda
+- **Lambda is regional:** place it in the `svc-app` card of the service band. Only a VPC-attached Lambda
   (explicitly modelled, with its subnet ENI) belongs in a subnet.
 - **No orphan compute icons:** every EC2/ECS/EKS icon sits inside a subnet or lane, never floating as a VPC child.
 - **Title and frame:** the title is `<Project> Architecture Diagram` on the Architecture page and `<Project> Flow Diagram` on the Flow
@@ -66,13 +67,18 @@ make a diagram pass.
 - **Databases are Multi-AZ by default for production:** Aurora = Writer in db1 + Readers in db2/db3; ElastiCache =
   Primary in db1 + Replicas in db2/db3 (dashed async replication). When the source estimate lists fewer instances,
   say so in the summary: the extra instances are not costed.
-- **OpenSearch** is drawn as a regional service (regional row) unless the user says it runs in VPC mode, in which
+- **OpenSearch** is drawn as a regional service (`svc-data` card) unless the user says it runs in VPC mode, in which
   case it goes in the db subnets.
-- **Regional row overflow:** the row holds at most `floor((region_w + 60) / 180)` icons. Beyond that, add a second
-  row and shift the VPC and everything below it down (cheatsheet "Second regional row"); do not drop services.
-- **S3 placement:** S3 as a CloudFront static-site origin goes in the global band. S3 as the primary
-  object/document store used by EKS/ECS/Lambda goes in the regional row beside the compute, positioned to reflect
-  its importance. The baseline row is for monitoring/security services only.
+- **Service band, not a flat row:** regional services are grouped in category cards (Ops & security, CI/CD,
+  Messaging, Data & storage, AI / ML, Application; ≤ 5 icons each) with the Flow-track palette and pill; global
+  services in the `glb-global` card. Cards 30px apart, each row centred; a new row moves the VPC down 240
+  (cheatsheet "Service band"). Never drop services to save space.
+- **Z-order:** siblings paint in file order. Write the AZ cells before cluster lanes, badges and anything else that
+  overlays them; the validator fails a filled container that covers earlier content.
+- **One designer, two pages:** same title block and context line, same legend component (real line samples,
+  top right), same palette, same two-line labels, same 3px rounded lines with arc jumps and pill labels.
+- **S3 placement:** S3 as a CloudFront static-site origin goes in the `glb-global` card. S3 as the primary
+  object/document store goes in the `svc-data` card. The `svc-ops` card is for monitoring/security services only.
 - **ECR:** every ECS/EKS lane has a dashed `pull image` edge to ECR.
 - **Bastion / jump boxes:** AZ1 (preferred) or AZ3 public subnets, never AZ2 (its public subnet shares the y-level of
   the ALB→cluster edge).
@@ -80,9 +86,9 @@ make a diagram pass.
   subnet (not AZ3) and connects from the cluster to backend services, not from the IGW.
 - **CloudFront** only if the user explicitly asks; never infer it from S3 or a load balancer. It is a network hop:
   inline with the IGW/ALB row so `Users → CloudFront → IGW → ALB` is one straight horizontal line.
-- **Route 53** is DNS, not a hop: always the global band, never inline, never an edge on the Architecture page.
+- **Route 53** is DNS, not a hop: always the `glb-global` card, never inline, never an edge on the Architecture page.
 - **WAF follows what it protects** (AWS WAF is regional except when attached to CloudFront): fronting CloudFront →
-  global band; fronting an ALB → regional row. No WAF edge on the Architecture page; the association is a
+  `glb-global` card; fronting an ALB / API Gateway → `svc-ops` card. No WAF edge on the Architecture page; the association is a
   dashed "inspect" edge on the Flow page.
 - **Environment scope:** a single environment (prod only) unless the user explicitly asks for more.
 
@@ -97,7 +103,9 @@ make a diagram pass.
   decimals (the validator fails any jog over 2px).
 - **Inbound path without CloudFront:** `Users → IGW → ALB`, straight, no waypoints. No global-band icon may sit on
   that line; keep global icons in the band.
-- Baseline edges (ECR, Secrets) source the **lane border**, never a task icon; waypoints per the cheatsheet.
+- Baseline edges (ECR, Secrets) source the **lane border**, never a task icon, and end on the **card** that holds
+  the target (never through its label); waypoints per the cheatsheet. Replication: primary right side → channel →
+  replica right side.
 - **Semantic edge styles** (cheatsheet "Edge styles"): request path blue, data access violet, image pull orange
   dashed, replication magenta dashed; rounded corners; a legend listing the kinds drawn.
 - Few essential arrows, short routes, no overlaps, no arrows along container borders. Inspect a rendered preview
@@ -109,7 +117,8 @@ The Flow page is the detailed explanation of behaviour: design it with `referenc
 from the cheatsheet "Flow page (v2)".
 
 - **Tracks, not a spine:** one tinted strip per journey type the system really has — `request` always, plus
-  `async`, `pipeline`, `ai`, `delivery`, `ops` when their services exist. Columns are scope (actors | global |
+  `async`, `pipeline`, `ai`, `delivery`, `ops` when their services exist — in the fixed order top → bottom: ops,
+  delivery, pipeline, ai, async, request (bottom). Columns are scope (actors | global |
   VPC | regional); the VPC box spans only the VPC tracks.
 - **Flat layout:** every node and edge is `parent="1"`; the Cloud / Region / VPC boxes are decorative
   (`container=0`); each node sits in the box of its AWS scope and inside its track strip.
@@ -118,7 +127,8 @@ from the cheatsheet "Flow page (v2)".
   fewer than 6.
 - **Depth checklist per track:** entry (DNS, edge, WAF, TLS), identity, routing, service calls, data (cache
   hit/miss, writer/reader), async side effects (retries, DLQ), response, ops (secrets, KMS, logs/metrics).
-- **Routing:** never through the bottom of an icon (the label is there); vertical travel in the gap channels.
+- **Routing:** never through the bottom of an icon (the label is there) and never through another icon or label;
+  vertical travel in the gap channels; unavoidable crossings hop (`jumpStyle=arc`).
 - **Route 53:** a dotted `Users → Route 53` "DNS lookup" step; the record's target (CloudFront or the ALB, never
   the IGW) is named in the panel text.
 - Extra journeys that do not fit: a page `Flow – <Journey>`, only when asked or clearly needed (ask first).
