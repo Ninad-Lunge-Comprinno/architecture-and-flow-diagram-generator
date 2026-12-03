@@ -64,7 +64,7 @@ delivery summary what you checked and anything you could not verify.
   (explicitly modelled, with its subnet ENI) belongs in a subnet.
 - **No orphan compute icons:** every EC2/ECS/EKS icon sits inside a subnet or lane, never floating as a VPC child.
 - **Title and frame:** the title is `<Project> Architecture Diagram` on the Architecture page and `<Project> Flow Diagram` on the Flow
-  page (page tabs stay `Architecture` and `Flow`). The saved file is `outputs/<project>/<project>-architecture-diagram.drawio.xml`, **one file** written by you (create, then append sections to the same file when it is long). Never part files, never `.sh`/`.py` assembly scripts, never ask the user to assemble anything. The outer border is filled white (`fillColor=#FFFFFF`) and is the first cell on the page, so nothing sits
+  page (page tabs stay `Architecture` and `Flow`). The saved file is `outputs/<project>/<project>-architecture-diagram.drawio.xml`, **one file** written by you (create, then append sections to the same file when it is long). Never part files, never `.sh`/`.py` assembly scripts, never ask the user to assemble anything. Escape quotes, `<` and `&` inside every `value="…"` (a raw `"` in panel text breaks the whole file). The outer border is filled white (`fillColor=#FFFFFF`) and is the first cell on the page, so nothing sits
   behind it and nothing is hidden by it.
 - **Network Firewall** endpoints live in dedicated **firewall subnets** (`fw1..fw3`), the left-most column
   (`fw | public | app | db`, cheatsheet rule 3), never in a public subnet. The public subnet holds NAT only.

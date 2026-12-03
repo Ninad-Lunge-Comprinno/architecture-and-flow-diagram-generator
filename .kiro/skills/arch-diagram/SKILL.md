@@ -56,6 +56,11 @@ the self-review (step 8) before you save:
    with the first section and add each next section to the **same file** with the write tool's **append**
    command, in document order (Architecture page cells, then the Flow page, then the closing tags). Then read the
    file back once and check that it opens with `<mxfile` and ends with `</mxfile>`.
+   **Escape text inside attributes.** Every `value="…"` is HTML inside an XML attribute. A raw `"`, `<`, `>` or `&` in
+   label or panel text (e.g. `Publish "document ready"`) makes the file invalid XML. draw.io then silently drops
+   every cell after it (the steps panel, the legend), and editors keep showing the previous version. Write
+   `&amp;quot;` for a quote inside HTML text (or use ‘ ’ / “ ”), `&lt;` `&gt;` for tags and `&amp;amp;` for `&`. In
+   the self-review, search every `value="` for a stray `"` before its closing quote.
 
 Copy the look from `references/example-architecture.drawio.xml` and `references/example-flow.drawio.xml`.
 
@@ -270,7 +275,11 @@ decorative, inferred, and all-to-all arrows.
      row (≤ 72 chars), panel HTML copied from the example (16px rows), panel height = `68 + 32·headers + 32·steps`,
      border 40px below the panels. Region bottom = end + 20 and cloud bottom = end + 60 (never the same line);
      legend 2–3 columns of separate cells, bottom ≤ 206 (clear of the cloud); logos with `imageAspect=1`.
-   - **Output** — exactly one `.drawio.xml` (plus `plan.md`) in `outputs/<project>/`; no part files or scripts.
+   - **Output** — exactly one `.drawio.xml` (plus `plan.md`) in `outputs/<project>/`; no part files or scripts; no
+     unescaped `"` / `<` / `&` inside any attribute value (non-negotiable 10).
+   - **Panel rows** — count the step rows and track headers **actually written** in each panel (not the plan),
+     compute `68 + 32·headers + 32·steps` for each, and give both panels the larger height. Balance the panels
+     by moving whole tracks so the row counts are as close as possible.
    - **Checklist** — walk the pre-save checklist below.
    In the delivery summary, list what you checked and anything you could not verify.
 

@@ -419,7 +419,8 @@ cloud box         y = 230, h = end − 170   (bottom = end + 60: 40 px below the
 
 ```
 steps panels  y = end + 100, two panels: w = (border_w − 120) / 2, x = 40 and 80 + w     ids f-steps-1, f-steps-2
-              h = max over the two panels of (68 + 32·tracks_in_panel + 32·steps_in_panel)  — exact, both panels
+              h = max over the two panels of (68 + 32·tracks_in_panel + 32·steps_in_panel)  — exact, both panels;
+              count the rows you actually wrote in each panel (a panel with 13 steps sized for 10 overflows)
               (fill panels by balancing rows; a track's rows stay together; "what happens" ≤ 72 chars, one line)
               panel HTML: copy f-steps-1 from example-flow.drawio.xml VERBATIM and change only the rows. Its sizes are
               part of the formula: title 20px/26px, rows 16px/20px line-height, headers 14px, pills 14px. Never smaller
