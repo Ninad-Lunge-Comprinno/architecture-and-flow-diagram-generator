@@ -21,7 +21,7 @@ ICON = ('        <mxCell id="{i}" parent="{p}" value="&lt;b&gt;{l}&lt;/b&gt;" st
         'html=1;whiteSpace=wrap;fontSize=18;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.{r};" '
         'vertex="1"><mxGeometry x="{x}" y="{y}" width="120" height="120" as="geometry" /></mxCell>\n')
 EDGE = ('        <mxCell id="{i}" edge="1" parent="1" source="{s}" target="{t}" '
-        'style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=4;{extra}">'
+        'style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;html=1;strokeWidth=3;strokeColor=#7C3AED;{extra}">'
         '<mxGeometry relative="1" as="geometry" /></mxCell>\n')
 FLOW_MARK = '        <mxCell id="f-steps-1"'   # Flow nodes go after the scope boxes, before the steps panel
 EXAMPLE = (ROOT / ".kiro/skills/arch-diagram/references/example-flow.drawio.xml").read_text(encoding="utf-8")
@@ -66,8 +66,14 @@ def exit_y(az_n):
     return (geom(f"az{az_n}")[1] + geom(f"db{az_n}")[1] + 65 + 60 - lane_y) / lane_h
 
 
+def prune_legend(xml, keep=("01",)):
+    """Keep only the legend rows for the edge kinds drawn (row id suffix <column><row>; 01 = data access)."""
+    return re.sub(r'        <mxCell id="legend-[st](\d\d)"[^>]*>.*?</mxCell>\n',
+                  lambda m: m.group(0) if m.group(1) in keep else "", xml, flags=re.S)
+
+
 def fixture(db_n=1, y=None, extra=""):
-    xml = LANE
+    xml = prune_legend(LANE)
     y = f"{exit_y(db_n):.3f}" if y is None else y
     add = ICON.format(i="aurora1", p=f"db{db_n}", l="Aurora Writer", f="#C925D1", r="aurora", x=90, y=65)
     add += EDGE.format(i="e-db", s="ecslane", t="aurora1", extra=f"exitX=1;exitY={y};entryX=0;entryY=0.5;")
@@ -79,10 +85,34 @@ def add_icon(xml, **kw):
     return xml.replace("</root>", ICON.format(**kw) + "    </root>", 1)
 
 
+def place_legend(xml):
+    """Shared legend: move every legend part so the card sits at x = border_w - 40 - w."""
+    dx = geom("border", xml)[2] - 40 - geom("legend", xml)[2] - geom("legend", xml)[0]
+    if abs(dx) < 0.5:
+        return xml
+
+    def shift(m):
+        blk = re.sub(r'(<mxGeometry[^>]*?\bx=")([-\d.]+)(")', lambda g: f"{g.group(1)}{float(g.group(2)) + dx:g}{g.group(3)}", m.group(0), count=1)
+        return re.sub(r'(<mxPoint x=")([-\d.]+)(")', lambda g: f"{g.group(1)}{float(g.group(2)) + dx:g}{g.group(3)}", blk)
+    a = xml.index('<diagram name="Architecture"')
+    b = xml.index("</diagram>", a)
+    page = re.sub(r'<mxCell id="legend[^"]*".*?</mxCell>', shift, xml[a:b], flags=re.S)
+    return xml[:a] + page + xml[b:]
+
+
 def recentre_band(xml):
-    """Service band: svc-ops card (3 icons) centred in the Region, glb-global card (1 icon) centred in the Cloud."""
+    """Service band: svc-ops card (3 icons) centred in the Region, glb-global card (1 icon) centred in the Cloud;
+    the legend follows the border."""
     xml = set_geom(xml, "svc-ops", x=rhu((geom("region", xml)[2] - geom("svc-ops", xml)[2]) / 2))
-    return set_geom(xml, "glb-global", x=rhu((geom("cloud", xml)[2] - geom("glb-global", xml)[2]) / 2))
+    xml = set_geom(xml, "glb-global", x=rhu((geom("cloud", xml)[2] - geom("glb-global", xml)[2]) / 2))
+    return place_legend(xml)
+
+
+def lambda_in_band(xml):
+    """A regional Lambda as the 4th icon of the svc-ops card (service band), card re-centred."""
+    xml = set_geom(xml, "svc-ops", width=68 + 160 * 4)
+    xml = add_icon(xml, i="fn", p="svc-ops", l="Lambda", f="#ED7100", r="lambda", x=552, y=25)
+    return recentre_band(xml)
 
 
 def relayout(xml, pub_w=300, app_w=355, db_w=300):
@@ -196,6 +226,13 @@ def lane_first(xml):
     return xml[:i] + blk + xml[i:]
 
 
+def swap_tracks(page):
+    """Move the ops strip and pill below the request track (reversed order)."""
+    end = geom("f-track-request", page)[1] + geom("f-track-request", page)[3] + 10
+    page = set_geom(page, "f-track-ops", y=end)
+    return set_geom(page, "f-tracklabel-ops", y=end + 10)
+
+
 def drop_cell(page, cid):
     return re.sub(r'        <mxCell id="%s".*?</mxCell>\n' % cid, "", page, count=1, flags=re.S)
 
@@ -223,10 +260,11 @@ def stage_groups(xml):
     for blk, cid, _ in cells:
         if cid in gone:
             page = page.replace(blk, "", 1)
+    page = prune_legend(page)
     add = GROUP.format(i="g-compute", l="Compute", x=85) + GROUP.format(i="g-data", l="Data", x=445)
     add += ICON.format(i="fn", p="g-compute", l="Lambda", f="#ED7100", r="lambda", x=70, y=60)
     add += ICON.format(i="ddb", p="g-data", l="DynamoDB", f="#C925D1", r="dynamodb", x=70, y=60)
-    add += EDGE.format(i="e-data", s="fn", t="ddb", extra="strokeColor=#7C3AED;")
+    add += EDGE.format(i="e-data", s="fn", t="ddb", extra="exitX=1;exitY=0.5;entryX=0;entryY=0.5;")
     page = page.replace("</root>", add + "      </root>", 1)
     return xml[:a] + page + xml[b:]
 
@@ -310,15 +348,27 @@ def main():
         ("track strip drawn over the nodes", with_example_flow(ok, lambda p: p.replace("</root>", re.search(r'        <mxCell id="f-track-ops".*?</mxCell>\n', p, re.S).group(0) + "      </root>", 1).replace(re.search(r'        <mxCell id="f-track-ops".*?</mxCell>\n', p, re.S).group(0), "", 1)), "must come before", ()),
     ]
     cases += [
-        ("serverless stage-group archetype (no VPC) passes", stage_groups(full), None, ()),
+        ("serverless stage-group archetype (no VPC) passes", stage_groups(with_example_flow(SKEL)), None, ()),
         ("WAF inside a stage group fails", add_icon(stage_groups(full), i="waf", p="g-compute", l="AWS WAF", f="#DD344C", r="waf", x=70, y=280), "WAF 'waf' has parent 'g-compute'", ()),
+    ]
+    cases += [
+        ("service icon directly in the Region (flat row) fails", add_icon(ok, i="sqs", p="region", l="SQS", f="#E7157B", r="sqs", x=100, y=65), "sits directly in 'region'", ()),
+        ("legend made of text glyphs fails", re.sub(r'        <mxCell id="legend-s[^"]*".*?</mxCell>\n', "", ok, flags=re.S), "no line samples", ()),
+        ("legend not top right fails", set_geom(ok, "legend", y=2400), "must sit top right", ()),
+        ("edge colour outside the palette fails", ok.replace("strokeColor=#7C3AED;exitX=1;exitY=", "strokeColor=#232F3E;exitX=1;exitY=", 1), "not in the semantic palette", ()),
+        ("edge without arc jumps fails", ok.replace("rounded=1;jumpStyle=arc;html=1;strokeWidth=3;strokeColor=#7C3AED;exitX=1;exitY=", "rounded=1;html=1;strokeWidth=3;strokeColor=#7C3AED;exitX=1;exitY=", 1), "jumpStyle=arc missing", ()),
+        ("Flow tracks in the wrong order fail", with_example_flow(ok, swap_tracks), "order is fixed", ()),
+        ("Flow edge without ports fails", with_example_flow(ok, lambda p: p.replace("exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;", "", 1)), "no explicit", ()),
+        ("steps panel with empty space fails", with_example_flow(ok, lambda p: set_geom(set_geom(p, "f-steps-1", height=900), "f-steps-2", height=900)), "no empty panel space", ()),
+        ("steps text longer than one line fails", with_example_flow(ok, lambda p: p.replace("Publishes OrderPlaced after the DB commit.", "Publishes OrderPlaced after the DB commit, including the full order payload and customer metadata.", 1)), "steps panel text too long", ()),
+        ("empty space below the steps panel fails", with_example_flow(ok, lambda p: set_geom(p, "f-border", height=geom("f-border", p)[3] + 300)), "empty space below the steps panel", ()),
     ]
     nv = no_entry(SKEL)          # VPC container kept, no IGW/ALB, no ECS tasks
     cases += [
-        ("Lambda in region + VPC, nothing VPC-bound (Scenario B)", add_icon(nv, i="fn", p="region", l="Lambda", f="#ED7100", r="lambda", x=100, y=400), "Scenario B", ()),
-        ("Scenario B acknowledged with --allow", add_icon(nv, i="fn", p="region", l="Lambda", f="#ED7100", r="lambda", x=100, y=400), None, ("--allow", "scenario-b")),
+        ("Lambda in region + VPC, nothing VPC-bound (Scenario B)", lambda_in_band(nv), "Scenario B", ()),
+        ("Scenario B acknowledged with --allow", lambda_in_band(nv), None, ("--allow", "scenario-b")),
         ("VPC-attached Lambda in a subnet passes", add_icon(nv, i="fn", p="app1", l="Lambda", f="#ED7100", r="lambda", x=90, y=65), None, ()),
-        ("NAT Gateway proves the VPC", add_icon(add_icon(nv, i="fn", p="region", l="Lambda", f="#ED7100", r="lambda", x=100, y=400), i="nat1", p="pub1", l="NAT Gateway", f="#8C4FFF", r="nat_gateway", x=90, y=65), None, ()),
+        ("NAT Gateway proves the VPC", add_icon(lambda_in_band(nv), i="nat1", p="pub1", l="NAT Gateway", f="#8C4FFF", r="nat_gateway", x=90, y=65), None, ()),
     ]
     bad = 0
     for name, xml, expect, extra in cases:

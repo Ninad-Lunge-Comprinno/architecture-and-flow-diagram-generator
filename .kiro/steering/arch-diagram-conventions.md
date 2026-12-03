@@ -19,6 +19,13 @@ editable Draw.io file with one architecture page and one primary flow page; do n
 
 Any recent validated output in `outputs/` can serve as a local reference (untracked, not in the repo).
 
+## Non-negotiables
+
+`SKILL.md` lists seven rules the validator enforces (service band cards, shared legend with line samples, one edge
+family, fixed Flow track order with request at the bottom, explicit Flow ports, no overlaps / hidden content,
+steps panels sized to content). Build them in from the start; copy the look from
+`references/example-architecture.drawio.xml` and `references/example-flow.drawio.xml`.
+
 ## Quality gate
 
 After saving a diagram run `python3 .kiro/scripts/validate-drawio.py outputs/<project>/<file>.drawio.xml`, fix
@@ -61,6 +68,11 @@ make a diagram pass.
   behind it and nothing is hidden by it.
 - **Network Firewall** endpoints live in dedicated **firewall subnets** (`fw1..fw3`), the left-most column
   (`fw | public | app | db`, cheatsheet rule 3), never in a public subnet. The public subnet holds NAT only.
+- **Egress:** private compute that pulls images or calls AWS / internet APIs needs NAT (one per AZ, public subnets)
+  or VPC endpoints — ask; default NAT per AZ as a stated assumption. With a NAT in AZ 2, the ALB → lane edge runs
+  through the AZ 1 / AZ 2 gap (cheatsheet).
+- **External systems and other accounts:** `ext-*` cards (grey, "External") and `group_account` boxes in a column
+  right of the AWS Cloud; the border widens to cover them (cheatsheet).
 - **Node groups:** separate node groups in one EKS/ECS lane (for example general and GPU) are dashed Auto Scaling
   group boxes nested in the lane, one stripe per group spanning every AZ the group uses; tasks are children of
   their group (cheatsheet "Cluster lanes").

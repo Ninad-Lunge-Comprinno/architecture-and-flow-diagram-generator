@@ -407,7 +407,7 @@
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="f-border" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=3;" vertex="1">
-          <mxGeometry x="0" y="0" width="2200" height="1740" as="geometry" />
+          <mxGeometry x="0" y="0" width="2200" height="1412" as="geometry" />
         </mxCell>
         <mxCell id="f-track-ops" parent="1" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=none;" vertex="1">
           <mxGeometry x="40" y="320" width="2120" height="310" as="geometry" />
@@ -437,10 +437,10 @@
           <mxGeometry x="660" y="670" width="800" height="510" as="geometry" />
         </mxCell>
         <mxCell id="f-steps-1" parent="1" value="&lt;div style=&quot;font-size:18px;font-weight:700;color:#111827;&quot;&gt;Flow steps&lt;/div&gt;&lt;table style=&quot;width:100%;border-collapse:collapse;font-size:15px;color:#1F2937;&quot;&gt;&lt;tr&gt;&lt;td colspan=&quot;4&quot; style=&quot;padding:10px 0 4px 0;font-size:14px;font-weight:700;color:#2563EB;text-transform:uppercase;letter-spacing:1px;&quot;&gt;Request path&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D1D5DB;align=left;verticalAlign=top;spacing=16;" vertex="1">
-          <mxGeometry x="40" y="1280" width="1040" height="420" as="geometry" />
+          <mxGeometry x="40" y="1280" width="1040" height="92" as="geometry" />
         </mxCell>
         <mxCell id="f-steps-2" parent="1" value="&lt;div style=&quot;font-size:18px;font-weight:700;color:#111827;&quot;&gt;Flow steps (cont.)&lt;/div&gt;&lt;table style=&quot;width:100%;border-collapse:collapse;font-size:15px;color:#1F2937;&quot;&gt;&lt;tr&gt;&lt;td colspan=&quot;4&quot; style=&quot;padding:10px 0 4px 0;font-size:14px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:1px;&quot;&gt;Ops &amp;amp; security&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D1D5DB;align=left;verticalAlign=top;spacing=16;" vertex="1">
-          <mxGeometry x="1120" y="1280" width="1040" height="420" as="geometry" />
+          <mxGeometry x="1120" y="1280" width="1040" height="92" as="geometry" />
         </mxCell>
         <mxCell id="f-legend" parent="1" value="" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D1D5DB;align=left;verticalAlign=top;" vertex="1">
           <mxGeometry x="1568" y="30" width="592" height="148" as="geometry" />

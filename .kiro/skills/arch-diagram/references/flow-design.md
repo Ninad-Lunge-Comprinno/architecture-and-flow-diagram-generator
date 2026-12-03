@@ -78,7 +78,7 @@ A typical web system lands at **10–20 steps**. The validator requires at least
 
 Each steps-panel row has four parts:
 - **Hop**: `Source → Target`, using the node names as they appear on the canvas.
-- **What happens**: one sentence (≤ 110 characters) that says *what* and *why*, e.g. "On a cache miss or write:
+- **What happens**: one line (≤ 80 characters, validator-enforced) that says *what* and *why*, e.g. "On a cache miss or write:
   SQL transaction on the writer endpoint."
 - **Protocol**: the protocol/port or API call, e.g. `HTTPS 443`, `PostgreSQL 5432`, `SendMessage`,
   `kms:Decrypt`.
@@ -145,7 +145,8 @@ Labels sit under icons, so the bottom of an icon is off-limits.
 
 - [ ] Tracks chosen from the system's real services; VPC tracks contiguous; ≤ 5 tracks.
 - [ ] Every node is in the scope box of its AWS scope **and** inside its track strip.
-- [ ] Every edge has a unique step pill; every step has a panel row; panel tokens = edge tokens.
+- [ ] Every edge has a unique step pill and explicit ports; every step has a panel row; panel tokens = edge tokens.
+- [ ] Panels sized exactly to their rows (`60 + 32·headers + 29·steps`), border 40px below them.
 - [ ] Detail checklist (§3) walked for each track: entry, identity, routing, logic, data, async, response, ops.
 - [ ] Tracks in the fixed order (ops … request at the bottom).
 - [ ] No bottom ports on icons; bent edges have channel waypoints; no edge crosses an icon or a label.

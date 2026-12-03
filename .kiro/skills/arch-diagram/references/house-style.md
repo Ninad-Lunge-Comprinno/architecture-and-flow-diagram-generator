@@ -305,7 +305,8 @@ through another icon or label (validator-enforced). Use `<Array as="points">` wi
 | App subnet | inside AZ app-subnet container | (compute lives in the cluster/ASG lane over this column) |
 | DB subnet | inside AZ db-subnet container | RDS, Aurora, ElastiCache |
 | Compute lane × AZ | inside lane container | EC2, Fargate |
-| Outside AWS | root (parent=1) | Users |
+| Outside AWS | root (parent=1) | Users (left of the cloud) |
+| External systems / other accounts | `ext-*` cards and `group_account` boxes, parent 1, right of the cloud | GitHub, SaaS, on-prem, customer accounts |
 
 **Placement rules:**
 - Users render **outside** the AWS Cloud container — parent=1, to the left.

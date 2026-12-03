@@ -20,6 +20,10 @@ MAX_EDGE_LABEL_CHARS = 30           # check_edge_labels: warn above this length
 ICON_MIN_GAP_PX = 20                # check_icon_overlaps: minimum gap between icons
 ROW_CENTRE_TOLERANCE_PX = 1.5       # check_container_wrap: row-centre deviation limit
 MIN_FLOW_STEPS = 6                  # check_flow_detail: a Flow page with edges needs at least this many numbered steps
+MAX_STEP_TEXT = 80                  # check_flow_layout: "what happens" column, one line in a steps panel
+PANEL_SLACK_PX = 80                 # check_flow_layout: allowed empty space in a steps panel / below it
+EDGE_PALETTE = {"#2563EB", "#7C3AED", "#DB2777", "#EA580C", "#C925D1", "#0D9488", "#475569"}
+TRACK_ORDER = ("ops", "delivery", "pipeline", "ai", "async", "request")
 FLOW_PAGE_RE = re.compile(r"^Flow(\s+[-–]\s+\S.*)?$")   # "Flow" or an extra journey page "Flow – <name>"
 EDGE_STRAIGHT_TOLERANCE_PX = 2.0    # check_straight_edges: maximum jog before warning
 MIN_LOGO_BLOB_LEN = 100             # check_canvas_and_frame: truncated blob detection
@@ -679,7 +683,12 @@ def check_container_wrap(model, issues, page_name="Architecture"):
     expect("cloud width (region_x + region_w + 85)", g["cloud"]["width"], g["region"]["x"] + g["region"]["width"] + 85)
     if "border" in cells and _geo(cells["border"]):
         b = _geo(cells["border"])
-        expect("border width (cloud_x + cloud_w + 113)", b["width"], g["cloud"]["x"] + g["cloud"]["width"] + 113)
+        want = g["cloud"]["x"] + g["cloud"]["width"] + 113
+        ext = [_geo(c) for c in cells.values() if (c.get("id") or "").startswith("ext-") and c.get("parent") == "1"
+               and _geo(c)]
+        if ext:
+            want = max(want, max(e["x"] + e["width"] for e in ext) + 60)
+        expect("border width (cloud_x + cloud_w + 113, or external column right + 60)", b["width"], want)
 
     def row(parent, y):
         return [_geo(c) for c in cells.values() if c.get("parent") == parent and _geo(c)
@@ -1051,6 +1060,131 @@ def check_edge_collisions(model, issues, page_name="Flow"):
                 break
 
 
+def check_edge_style(model, issues, page_name):
+    """One edge family on both pages: semantic palette colour, rounded corners, arc jumps, no label wrapping."""
+    if model is None:
+        return
+    for e in model.iter("mxCell"):
+        if e.get("edge") != "1" or _is_legend(e) or not e.get("source"):
+            continue
+        st = e.get("style") or ""
+        m = re.search(r"strokeColor=(#[0-9A-Fa-f]{6})", st)
+        col = m.group(1).upper() if m else None
+        bad = []
+        if col not in EDGE_PALETTE:
+            bad.append(f"strokeColor {col or 'missing'} is not in the semantic palette")
+        if "rounded=1" not in st:
+            bad.append("rounded=1 missing")
+        if "jumpStyle=arc" not in st:
+            bad.append("jumpStyle=arc missing")
+        if "whiteSpace=wrap" in st:
+            bad.append("whiteSpace=wrap wraps the label word by word")
+        if bad:
+            issues.append(f"[{page_name}] edge '{e.get('id')}': " + "; ".join(bad) + " (cheatsheet \"Edge styles\")")
+
+
+def check_legend_component(model, issues, page_name, prefix):
+    """The shared legend: card '<prefix>' top right (x = border_w - 40 - w, y = 30) with real line samples
+    '<prefix>-s..'; its colours are exactly the edge colours drawn on the page."""
+    if model is None:
+        return
+    cells = {c.get("id"): c for c in model.iter("mxCell")}
+    if prefix not in cells:
+        issues.append(f"[{page_name}] missing legend card '{prefix}' (shared legend component, top right)")
+        return
+    samples = [c for cid, c in cells.items() if cid.startswith(prefix + "-s") and c.get("edge") == "1"]
+    if not samples:
+        issues.append(f"[{page_name}] legend '{prefix}' has no line samples: build it from the shared component "
+                      f"(edges '{prefix}-s<c><i>' with the real styles), not text glyphs")
+        return
+    border = cells["border"] if "border" in cells else cells.get("f-border")
+    lg, bg = _geo(cells[prefix]), _geo(border) if border is not None else None
+    if lg and bg and (abs(lg["x"] + lg["width"] - (bg["x"] + bg["width"] - 40)) > 2 or abs(lg["y"] - 30) > 2):
+        issues.append(f"[{page_name}] legend '{prefix}' must sit top right: x = border_w - 40 - w, y = 30")
+
+    def colour(c):
+        m = re.search(r"strokeColor=(#[0-9A-Fa-f]{6})", c.get("style") or "")
+        return m.group(1).upper() if m else None
+    drawn = {colour(e) for e in cells.values() if e.get("edge") == "1" and not _is_legend(e) and e.get("source")}
+    listed = {colour(s) for s in samples} & EDGE_PALETTE
+    if not drawn - {None}:
+        return                                         # nothing drawn yet (skeleton): prune the legend later
+    for c in sorted(drawn - listed - {None}):
+        issues.append(f"[{page_name}] edge colour {c} is drawn but missing from the legend")
+    for c in sorted(listed - drawn):
+        issues.append(f"[{page_name}] legend lists colour {c} but no edge uses it")
+
+
+def check_service_band_required(model, issues, page_name="Architecture"):
+    """Regional and global services live in service cards, never directly in the Region or the Cloud
+    (CloudFront, drawn inline with the IGW/ALB row, is the only direct child of the Cloud)."""
+    if model is None:
+        return
+    for c in model.iter("mxCell"):
+        st = c.get("style") or ""
+        if "shape=mxgraph.aws4.resourceIcon" not in st or c.get("parent") not in ("region", "cloud"):
+            continue
+        if c.get("parent") == "cloud" and "resIcon=mxgraph.aws4.cloudfront" in st:
+            continue
+        where = "glb-global" if c.get("parent") == "cloud" else "an svc-<category> card"
+        issues.append(f"[{page_name}] '{c.get('id')}' sits directly in '{c.get('parent')}': put it in {where} "
+                      f"(cheatsheet \"Service band\")")
+
+
+def check_flow_layout(model, issues, page_name="Flow"):
+    """Track order, explicit ports on every edge, and steps panels sized to their content."""
+    if model is None:
+        return
+    cells = list(model.iter("mxCell"))
+    by_id = {c.get("id"): c for c in cells}
+    tracks = sorted(((c.get("id")[len("f-track-"):], _geo(c)["y"]) for c in cells
+                     if (c.get("id") or "").startswith("f-track-") and _geo(c)), key=lambda t: t[1])
+    keys = [k for k, _ in tracks]
+    known = [k for k in keys if k in TRACK_ORDER]
+    if known != sorted(known, key=TRACK_ORDER.index):
+        want = sorted(known, key=TRACK_ORDER.index)
+        issues.append(f"[{page_name}] tracks top -> bottom are {keys}; the order is fixed: {want} "
+                      f"(ops, delivery, pipeline, ai, async, request at the bottom)")
+    for k in keys:
+        if k not in TRACK_ORDER:
+            issues.append(f"[{page_name}] unknown track 'f-track-{k}': use one of {list(TRACK_ORDER)}")
+    for e in cells:
+        if e.get("edge") != "1" or _is_legend(e) or not e.get("source"):
+            continue
+        st = e.get("style") or ""
+        miss = [k for k in ("exitX", "exitY", "entryX", "entryY") if not re.search(r"(?:^|;)" + k + "=", st)]
+        if miss:
+            issues.append(f"[{page_name}] edge '{e.get('id')}' has no explicit {'/'.join(miss)}: give every Flow edge "
+                          f"its ports (and waypoints) so the route is fixed")
+    panels = [c for c in cells if (c.get("id") or "").startswith("f-steps") and _geo(c)]
+    exp = []
+    for p in panels:
+        v = p.get("value") or ""
+        rows = re.findall(r"<tr[^>]*>(.*?)</tr>", v, re.S)
+        steps = [r for r in rows if STEP_PILL_RE.search(r)]
+        heads = [r for r in rows if not STEP_PILL_RE.search(r)]
+        for r in steps:
+            tds = re.findall(r"<td[^>]*>(.*?)</td>", r, re.S)
+            if len(tds) >= 3:
+                text = re.sub(r"<[^>]+>", "", tds[2]).strip()
+                if len(text) > MAX_STEP_TEXT:
+                    issues.append(f"[{page_name}] steps panel text too long ({len(text)} > {MAX_STEP_TEXT} chars, one line): "
+                                  f"'{text[:50]}…'")
+        exp.append(60 + 32 * len(heads) + 29 * len(steps))
+    if panels:
+        want = max(exp)
+        for p in panels:
+            h = _geo(p)["height"]
+            if h > want + PANEL_SLACK_PX or h < want - 10:
+                issues.append(f"[{page_name}] steps panel '{p.get('id')}' is {h:.0f}px high; its content needs {want}px "
+                              f"(60 + 32 per track header + 29 per step) - no empty panel space")
+        border = by_id.get("f-border")
+        if border is not None and _geo(border):
+            gap = _geo(border)["y"] + _geo(border)["height"] - max(_geo(p)["y"] + _geo(p)["height"] for p in panels)
+            if gap > PANEL_SLACK_PX:
+                issues.append(f"[{page_name}] {gap:.0f}px of empty space below the steps panel: border h = panel bottom + 40")
+
+
 def main():
     args = sys.argv[1:]
     allow = []
@@ -1136,8 +1270,9 @@ def main():
         check_z_order(arch_model, issues, "Architecture")
         check_edge_collisions(arch_model, issues, "Architecture")
         check_bottom_ports(arch_model, issues, "Architecture")
-        if not any(c.get("id") == "legend" for c in arch_model.iter("mxCell")):
-            issues.append("[Architecture] missing legend card 'legend' (shared legend component, top right)")
+        check_legend_component(arch_model, issues, "Architecture", "legend")
+        check_service_band_required(arch_model, issues, "Architecture")
+        check_edge_style(arch_model, issues, "Architecture")
     elif "Architecture" in page_names:
         issues.append("[Architecture] Could not parse mxGraphModel from Architecture page")
 
@@ -1156,6 +1291,9 @@ def main():
         check_z_order(flow_model, issues, name)
         check_edge_collisions(flow_model, issues, name)
         check_bottom_ports(flow_model, issues, name)
+        check_flow_layout(flow_model, issues, name)
+        check_legend_component(flow_model, issues, name, "f-legend")
+        check_edge_style(flow_model, issues, name)
 
     # 5. Cross-page consistency checks
     # TODO: cross-page label consistency check is disabled (design conflict: arch uses

@@ -24,6 +24,25 @@ Up to five tracks fit on the Flow page. Add an extra page `Flow – <Journey>`
 only when the user asks for more flows or a second journey is as important as
 the first and does not fit; ask before adding one.
 
+## Non-negotiables (the validator rejects the file otherwise)
+
+Your diagram is not finished until `validate-drawio.py` prints `PASS`. It enforces these, so build them in from
+the start instead of fixing them afterwards:
+
+1. **Service band** — every regional / global service icon sits in a category card (`svc-*` in the Region,
+   `glb-global` in the Cloud). No icon directly in the Region or Cloud (CloudFront inline is the only exception).
+2. **Shared legend** — the legend component with real line samples (`legend-s…` / `f-legend-s…`), top right
+   (`x = border_w − 40 − w`, `y = 30`), listing exactly the edge colours drawn. No text-glyph legends.
+3. **One edge family on both pages** — palette colours only, `rounded=1`, `jumpStyle=arc`, no `whiteSpace=wrap`.
+4. **Flow track order** — top → bottom: ops, delivery, pipeline, ai, async, **request at the bottom**.
+5. **Flow ports** — every Flow edge has explicit `exitX/exitY/entryX/entryY` (+ waypoints when it bends).
+6. **No overlaps** — no edge through an icon or its label, no port on an icon's bottom, no filled container drawn
+   over earlier content (lanes after the AZ cells).
+7. **Steps panel sized to content** — `h = 60 + 32·track headers + 29·steps`, each "what happens" ≤ 80 characters
+   (one line); border bottom = panel bottom + 40. No empty space.
+
+Copy the look from `references/example-architecture.drawio.xml` and `references/example-flow.drawio.xml`.
+
 **Every system should look like itself.** The page structure is fixed (frame,
 title, scope boxes, legend), but the archetype, the tracks, the columns and the
 steps come from the system's real services and behaviour. If two different
@@ -41,6 +60,10 @@ Identify:
 - the system purpose, users, and entry points;
 - the compute, storage, and external systems the user named;
 - the real request and data paths, including important branches;
+- **egress** for private compute (NAT Gateway per AZ, VPC endpoints, or none) — tasks that pull from ECR or call
+  AWS / internet APIs need one; ask, and if unanswered assume a NAT Gateway per AZ and state the assumption;
+- **external systems** (source repos, SaaS, payment providers, on-prem) and **other AWS accounts** (customer or
+  workload accounts) the system talks to;
 - regions, VPCs, AZs, and availability requirements that were specified;
 - unresolved choices that could make the diagram technically misleading.
 
@@ -97,6 +120,11 @@ unclear (for example "Do orders trigger any background processing?").
 | **Serverless / managed** | API Gateway, Lambda, DynamoDB, S3, Step Functions, no AZ-replicated VPC tier | stage groups (cheatsheet "Architecture archetypes without AZ rows"): e.g. Edge & API → Compute → Data → Integration |
 | **Data / analytics pipeline** | ingestion → processing → lake/warehouse → BI | stage groups: Ingest → Process → Store → Catalog & Query → Consume; VPC container only around VPC-bound stages |
 | **Hybrid** | on-prem or another cloud connected by Direct Connect / VPN | either of the above plus a `Corporate data center` group outside the AWS Cloud, linked to the VGW/TGW |
+| **Multi-account** | the system reaches into other AWS accounts (customer, workload, security accounts) | either of the above for the main account, plus `group_account` boxes in the external column right of the cloud (cheatsheet "External systems and other accounts") |
+
+In every archetype, systems outside AWS (GitHub, SaaS, on-prem) sit in an **`ext-*` card right of the AWS Cloud**,
+never as AWS icons and never inside the cloud. Public subnets are never left empty when the design has egress:
+NAT Gateways go there (one per AZ); with a NAT in AZ 2, route ALB → lane through the AZ 1 / AZ 2 gap.
 
 Copy the frame, logo, title, legend and service band (global card + Ops &
 security card) from the skeleton in every archetype. Delete the VPC/AZ cells for stage-group layouts.
@@ -169,7 +197,7 @@ Use provider documentation when placement or behavior is uncertain.
 Follow the user's topology and cloud-provider documentation over example
 diagrams. Ask if the AZ count is not specified; default to 3 AZs if the user
 does not answer. All geometry in the cheatsheet assumes N=3. Do not assume a
-NAT Gateway, a CDN, a WAF, a VPC, or a specific database pattern. Avoid
+CDN, a WAF, a VPC, or a specific database pattern; egress is asked (above). Avoid
 decorative, inferred, and all-to-all arrows.
 
 ## 3. Build and review

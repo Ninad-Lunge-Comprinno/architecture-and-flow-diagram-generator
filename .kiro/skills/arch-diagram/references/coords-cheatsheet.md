@@ -156,6 +156,20 @@ users_y = 1485   users_x = 60  (any x ≤ cloud_abs_x − 160 = 100 passes)
   the VPC. **No WAF edge on the Architecture page** (the association is a Flow-page edge).
 - Inbound path without CloudFront: `Users → IGW → ALB`, one straight horizontal line.
 
+## External systems and other accounts (right of the cloud)
+
+```
+column x     ext_x = cloud_x + cloud_w + 80         (parent 1, absolute)
+ext card     id ext-<name>, w = 68 + 160·n, h = 220, fillColor=#F3F4F6, pill "External" #6B7280 (same card style)
+  item       external-system box, child of the card: x = 72 + 160·k, y = 45, 120×80, style
+             rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9CA3AF;strokeWidth=2;dashed=1;dashPattern=6 4;fontColor=#374151;fontSize=16;
+             (label: bold name + grey sub-line); AWS icons only for other AWS accounts' services
+account box  group_account container (grIcon=mxgraph.aws4.group_account), parent 1, below the ext cards, 40px apart
+y            align a card's y-centre with the card / service it connects to, so the edge is straight
+border       border_w = max(cloud_x + cloud_w + 113, right-most ext item + 60); legend re-placed
+edges        from the ext card border (not the inner box) to the target card's side, straight
+```
+
 ## Baseline services
 
 Always drawn: CloudWatch, CloudTrail, KMS in `svc-ops`; IAM in `glb-global`. Everything else only when requested or
@@ -213,6 +227,10 @@ top with waypoints); never route two edges from one exit point to adjacent icons
 1. Inbound path: Users → (CloudFront →) IGW → ALB → cluster lane (solid).
 2. ECR: lane → ECR (dashed, "pull image") for **every** ECS/EKS lane.
 3. Database: lane → primary DB (solid), primary → replica (dashed replication, routed as below).
+
+**ALB → lane with a NAT in AZ 2:** the straight line at the IGW/ALB row would cross the AZ 2 public subnet. Leave the
+ALB right, turn at `x = alb_abs_right + 40`, run along the AZ 1 / AZ 2 gap (`y = vpc_abs_y + (az1_y + 340 + az2_y)/2`),
+enter the lane at `entryY = (gap_y_vpc − lane_y) / lane_h` (3 decimals; 0.279 for N=3).
 
 **Replication routing:** leave the primary's **right** side (`exitX=1 exitY=0.5`), run down a channel 30px right of
 the DB icons (`x = icon_abs_right + 30`, still inside the db subnet column), enter each replica's **right** side
@@ -356,11 +374,11 @@ region box        h = end − 290          cloud box   h = end − 200
 
 ```
 steps panels  y = end + 80, two panels: w = (border_w − 120) / 2, x = 40 and 80 + w     ids f-steps-1, f-steps-2
-              h = max over the two panels of (70 + 40·tracks_in_panel + 32·steps_in_panel)
-              (fill panels by balancing rows; a track's rows stay together)
+              h = max over the two panels of (60 + 32·tracks_in_panel + 29·steps_in_panel)  — exact, both panels
+              (fill panels by balancing rows; a track's rows stay together; "what happens" ≤ 80 chars, one line)
 legend        shared component (see "Legend (both pages)"), id f-legend
 title         x = 300.9, y = 0, w = 760, h = 200 (adds a grey context line under the name)
-border        x = 0, y = 0, w = border_w, h = end + 80 + steps_h + 40
+border        x = 0, y = 0, w = border_w, h = end + 80 + steps_h + 40   (panel bottom + 40: no empty band)
 ```
 
 **Z-order:** border → track strips + pills → logo, title → scope boxes → nodes → edges → steps panels, legend.
@@ -487,6 +505,9 @@ others in the region.
 | ECR edge entering ECR's bottom (its label) | end on the `svc-delivery` card's bottom border under ECR |
 | legend made of Unicode line glyphs | shared legend component with real line samples |
 | Flow tracks with request on top | fixed order: ops → delivery → pipeline → ai → async → request (bottom) |
+| steps panel taller than its rows / long step sentences | `h = 60 + 32·headers + 29·steps`, ≤ 80 chars per step |
+| empty public subnets while tasks call AWS APIs | NAT Gateway per AZ (or VPC endpoints), asked; ALB → lane via the AZ 1/2 gap |
+| GitHub / SaaS drawn inside the AWS Cloud or as AWS icons | `ext-*` card right of the cloud with external-system boxes |
 | AZ height 720 / spacing 820 | **340** / **460** |
 | subnet height 580 | **250** |
 | public w=300 holding 2 icons | **380** |
