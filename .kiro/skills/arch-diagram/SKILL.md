@@ -46,8 +46,9 @@ the self-review (step 8) before you save:
    library (`references/shapes-thirdparty.md`), never an empty or dashed box. Every external system has an edge.
    A source repo sits **left of the cloud**, level with the CI/CD card, with an edge into the pipeline
    (Architecture) and step `C1` (Flow).
-9. **Place before you route (Flow)** — apply the neighbour rule, the fan-out stack and one-port-one-edge, and write
-   the edge-trace table in `plan.md` (`references/flow-design.md` §6). An edge that crosses a node means the node
+9. **Place before you route (Flow)** — apply the neighbour rule, the fan-out stack and one-port-one-edge. Write the
+   **port ledger** (every icon side × 0.25 / 0.5 / 0.75, each point used by one edge only, in or out) and the
+   edge-trace table in `plan.md` (`references/flow-design.md` §6). An edge that crosses a node means the node
    is in the wrong place.
 10. **One output file, written by you** — the deliverable is a single file,
    `outputs/<project>/<project>-architecture-diagram.drawio.xml` (plus `plan.md`). Never write part files

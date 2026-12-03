@@ -153,9 +153,11 @@ except the edge's own source and target.
 
 1. **Never exit or enter through the bottom of an icon** (`exitY=1` / `entryY=1` on an icon is never allowed).
    Use left, right or top. The VPC box is exempt.
-2. **One port, one edge.** No two edges share an exit point or an entry point, and no two edges share any segment
-   (two collinear runs on top of each other). Use ports 0.25 / 0.5 / 0.75 on a side, then the top side. Parallel
-   runs stay ≥ 30 px apart.
+2. **One port, one edge.** No two edges share an exit point or an entry point, **incoming or outgoing**, and no two
+   edges share any segment (two collinear runs on top of each other). Parallel runs stay ≥ 30 px apart. Each icon
+   has 9 usable connection points: left, right and top sides × `0.25 / 0.5 / 0.75` (the bottom is reserved for the
+   label). Assign them with the **port ledger** (§6e). *Wrong:* `A1 SQS → Worker` enters the Worker's right side at
+   0.5 while `A2 Worker → Textract` leaves the same point; the two labels pile up on one spot.
 3. **Horizontal edges between neighbours are straight**: equal y-centres, `exitY` = `entryY`, no waypoints.
 4. **Every bent edge has explicit waypoints.** Its vertical travel sits in a gap channel (near `x+170`, far
    `x+230`). Its horizontal travel sits on a row's y-centre or in the 60 px gap between rows. Never leave a bend
@@ -181,12 +183,35 @@ except the edge's own source and target.
    such as the ops edges from the VPC box, through a gap whose edges in that row are unlabelled or are a long edge
    with its label placed elsewhere (see `O1`/`O2` in `example-flow.drawio.xml`).
 
+### 6e. Port ledger (assign connection points before writing edges)
+
+For every node with more than one edge, list in `plan.md` each side it uses and the edges on it:
+
+| node | side | 0.25 | 0.5 | 0.75 |
+|---|---|---|---|---|
+| Ingest Worker | right | A1 in (from SQS) | A2 out (→ Textract) | A4 out (→ Aurora) |
+| Clinical API | right | 6 out (→ Bedrock) | — | 5 out (→ Aurora) |
+
+How to fill a side:
+1. **Pick the side facing the other end**: right if the other node is to the right, left if it is to the left, top if
+   it is above and in the same column. More than three edges on a side → move one to the top side.
+2. **Order by where each edge goes**: the edge whose other end is highest takes 0.25, the lowest takes 0.75. Edges
+   that leave the side and turn **down** in a channel: the one that turns first (nearest channel) takes the
+   **lowest** free port. Edges that turn **up**: the one that turns first takes the **highest** port. This keeps
+   them from crossing (example: Worker → Textract turns down at x 1620 and takes 0.5, Worker → Aurora turns down
+   earlier at x 1230 and takes 0.75).
+3. **Straight edges stay straight**: when both ends of a horizontal edge are free to choose, use the same value on
+   both (`exitY = entryY`, e.g. SQS left 0.25 → Worker right 0.25).
+4. A side used by an incoming and an outgoing edge gives them **different** values, never the same point.
+5. Copy each `exitX/exitY/entryX/entryY` from the ledger into the edge style. After writing, read the edges back and
+   check that no `(node, side, value)` appears twice.
+
 ### 6d. Edge trace (write it down, in `plan.md`)
 
 Before saving, add a table to `outputs/<project>/plan.md` with one row per Flow edge:
 
-| step | source → target | points (absolute: exit, waypoints…, entry) | label box | boxes within 20 px |
-|---|---|---|---|---|
+| step | source → target | exit port · entry port | points (absolute: exit, waypoints…, entry) | label box | boxes within 20 px |
+|---|---|---|---|---|---|
 
 The last column must read **none** on every row. A row that names a node means the layout is wrong. Fix the
 **placement** (6a), not just the waypoints, then trace that edge again. Do the same for every Architecture-page edge
@@ -205,6 +230,8 @@ that has waypoints.
 - [ ] No bottom ports on icons; bent edges have channel waypoints; no edge crosses an icon or a label.
 - [ ] Neighbour rule and fan-out stack applied; no shared ports or shared segments; labels ≤ 10 characters
       between neighbours and clear of every node box and every other label.
+- [ ] Port ledger in `plan.md`: no `(node, side, value)` used twice, in or out; down-turning edges ordered so they
+      never cross.
 - [ ] Edge-trace table written in `plan.md`; every row says "none".
 - [ ] External systems use their draw.io logo (`shapes-thirdparty.md`); a source repo starts the CI/CD track (`C1`).
 - [ ] Shared legend component lists exactly the tracks used. Title has the context line.

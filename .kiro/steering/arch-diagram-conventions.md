@@ -143,7 +143,8 @@ from the cheatsheet "Flow page (v2)".
 - **Depth checklist per track:** entry (DNS, edge, WAF, TLS), identity, routing, service calls, data (cache
   hit/miss, writer/reader), async side effects (retries, DLQ), response, ops (secrets, KMS, logs/metrics).
 - **Routing — place first, then route** (`flow-design.md` §6): a straight edge only joins neighbours (no node
-  between them); a node calling three or more others gets its targets stacked in a second row; one port per edge,
+  between them); a node calling three or more others gets its targets stacked in a second row; one connection point per edge (port
+  ledger: side × 0.25/0.5/0.75, never shared by an incoming and an outgoing edge),
   no shared segments; never through the bottom of an icon, another icon or a label; vertical travel in the gap
   channels with explicit waypoints; labels ≤ 10 characters between neighbours, kept clear of icons and other labels;
   unavoidable crossings hop (`jumpStyle=arc`). Write the edge-trace table in `plan.md`, with every row reading "none".
