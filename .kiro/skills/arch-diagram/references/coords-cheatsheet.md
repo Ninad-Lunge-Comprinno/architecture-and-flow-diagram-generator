@@ -411,18 +411,22 @@ node top (row r)  = T_i + 80 + 240·r                 (centre = top + 60)
 track strip       x = 40, y = T_i, w = border_w − 80, h = H_i − 10        id f-track-<track>
 track label pill  x = 50, y = T_i + 10, w = 44, h = H_i − 30              id f-tracklabel-<track>
 VPC box           y = T_a + 30, h = (T_b + H_b − 20) − y                  (spans only the VPC tracks a..b)
-region box        h = end − 290          cloud box   h = end − 200
+region box        y = 290, h = end − 270   (bottom = end + 20)
+cloud box         y = 230, h = end − 170   (bottom = end + 60: 40 px below the region; the two bottoms never touch)
 ```
 
 **Below and above the cloud:**
 
 ```
-steps panels  y = end + 80, two panels: w = (border_w − 120) / 2, x = 40 and 80 + w     ids f-steps-1, f-steps-2
-              h = max over the two panels of (60 + 32·tracks_in_panel + 29·steps_in_panel)  — exact, both panels
-              (fill panels by balancing rows; a track's rows stay together; "what happens" ≤ 80 chars, one line)
+steps panels  y = end + 100, two panels: w = (border_w − 120) / 2, x = 40 and 80 + w     ids f-steps-1, f-steps-2
+              h = max over the two panels of (68 + 32·tracks_in_panel + 32·steps_in_panel)  — exact, both panels
+              (fill panels by balancing rows; a track's rows stay together; "what happens" ≤ 72 chars, one line)
+              panel HTML: copy f-steps-1 from example-flow.drawio.xml VERBATIM and change only the rows. Its sizes are
+              part of the formula: title 20px/26px, rows 16px/20px line-height, headers 14px, pills 14px. Never smaller
+              (13px text is unreadable at page zoom); w ≥ 1040
 legend        shared component (see "Legend (both pages)"), id f-legend
 title         x = 300.9, y = 0, w = 760, h = 200 (adds a grey context line under the name)
-border        x = 0, y = 0, w = border_w, h = end + 80 + steps_h + 40   (panel bottom + 40: no empty band)
+border        x = 0, y = 0, w = border_w, h = end + 100 + steps_h + 40   (panel bottom + 40: no empty band)
 ```
 
 **Z-order:** border → track strips + pills → logo, title → scope boxes → nodes → edges → steps panels, legend.
@@ -430,9 +434,9 @@ Self-review: no filled cell covering earlier content, no edge running through an
 bottom of an icon.
 
 **Preset F1 (shipped skeleton):** g = 1, nv = 3, nr = 2, tracks `ops` (1 row) over `request` (2 rows, VPC).
-region_x 600, vpc_x 660, x_k = 720 / 1000 / 1280 | 1560 / 1840, gx_0 = 380. Boxes: cloud 320,230,1760×1000;
-region 600,290,1420×910; VPC 660,670,800×510. Rows: ops y = 400, request y = 720 / 960; end 1200;
-steps y 1280 (w 1040, x 40 / 1120); border 2200 × (1320 + steps_h).
+region_x 600, vpc_x 660, x_k = 720 / 1000 / 1280 | 1560 / 1840, gx_0 = 380. Boxes: cloud 320,230,1760×1030;
+region 600,290,1420×930; VPC 660,670,800×510. Rows: ops y = 400, request y = 720 / 960; end 1200;
+steps y 1300 (w 1040, x 40 / 1120); border 2200 × (1340 + steps_h).
 
 **Worked example (example-flow.drawio.xml):** g = 2, nv = 3, nr = 1, tracks ops(1) · delivery(1) · async(2, VPC) ·
 request(2, VPC): gx = 380 / 660, region_x 880, x_k = 1000 / 1280 / 1560 | 1840.
@@ -498,6 +502,7 @@ architecture edges).
 
 ```
 card     id legend | f-legend, x0 = border_w − 40 − w, y0 = 30, w = 32 + 280·columns, h = 92 + 28·(rows − 1)
+         rows = the tallest column (≤ 4 rows per column, so h ≤ 176 and the bottom ≤ 206, above the cloud at y 230)
          style rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D1D5DB;align=left;verticalAlign=top;
 heading  id <card>-head, text "Legend" (bold 15px) at (x0 + 16, y0 + 10), 200×26
 row i, column c   y = y0 + 56 + 28·i,  x = x0 + 16 + 280·c   (≤ 4 rows per column)
@@ -506,8 +511,11 @@ row i, column c   y = y0 + 56 + 28·i,  x = x0 + 16 + 280·c   (≤ 4 rows per c
 ```
 
 Architecture page: one row per edge kind drawn (request path, data access, image pull, replication, async).
-Flow page: one row per track used (track colour, solid), then a column with the three patterns in `#374151`
-(Synchronous call · Async / event / deploy · Control, DNS, response). Re-place the card after the wrap rule
+Flow page: one row per track used (track colour, solid), at most 4 per column (5 tracks → 4 + 1, in two columns),
+then one more column with the three patterns in `#374151` (Synchronous call · Async / event / deploy · Control,
+DNS, response). So the Flow legend is 2 or 3 columns wide, never one tall column. Build it from separate cells
+(card, heading, sample edges, texts) copied from `example-flow.drawio.xml`, **never one HTML text block**.
+Self-check: legend bottom (`y0 + h`) ≤ 206, and it overlaps neither the cloud box nor the title. Re-place the card after the wrap rule
 changes `border_w`.
 
 **Title context line**: a grey 18px line under the title name, e.g. `AWS · ap-south-1 (Mumbai) · 3 AZ ·
@@ -550,7 +558,7 @@ others in the region.
 | ECR edge entering ECR's bottom (its label) | end on the `svc-delivery` card's bottom border under ECR |
 | legend made of Unicode line glyphs | shared legend component with real line samples |
 | Flow tracks with request on top | fixed order: ops → delivery → pipeline → ai → async → request (bottom) |
-| steps panel taller than its rows / long step sentences | `h = 60 + 32·headers + 29·steps`, ≤ 80 chars per step |
+| steps panel taller than its rows / long step sentences / 13px panel text | `h = 68 + 32·headers + 32·steps`, ≤ 72 chars per step |
 | empty public subnets while tasks call AWS APIs | NAT Gateway per AZ (or VPC endpoints), asked; ALB → lane via the AZ 1/2 gap |
 | GitHub / SaaS drawn inside the AWS Cloud, as AWS icons or as empty dashed boxes | real logo from `shapes-thirdparty.md`; repo left of the cloud → pipeline, SaaS in a `Third-party` card on the right |
 | GitHub drawn but not connected | `e-src`: repo → pipeline icon (Architecture) and step `C1` (Flow) |

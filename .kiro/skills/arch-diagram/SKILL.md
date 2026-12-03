@@ -40,7 +40,7 @@ the self-review (step 8) before you save:
 5. **Flow ports** — every Flow edge has explicit `exitX/exitY/entryX/entryY` (+ waypoints when it bends).
 6. **No overlaps** — no edge through an icon or its label, no port on an icon's bottom, no filled container drawn
    over earlier content (lanes after the AZ cells).
-7. **Steps panel sized to content** — `h = 60 + 32·track headers + 29·steps`, each "what happens" ≤ 80 characters
+7. **Steps panel sized to content** — `h = 68 + 32·track headers + 32·steps`, each "what happens" ≤ 72 characters
    (one line); border bottom = panel bottom + 40. No empty space.
 8. **Real logos for external systems** — GitHub, SaaS, payments, chat and on-prem use their logo from the draw.io
    library (`references/shapes-thirdparty.md`), never an empty or dashed box. Every external system has an edge.
@@ -49,6 +49,13 @@ the self-review (step 8) before you save:
 9. **Place before you route (Flow)** — apply the neighbour rule, the fan-out stack and one-port-one-edge, and write
    the edge-trace table in `plan.md` (`references/flow-design.md` §6). An edge that crosses a node means the node
    is in the wrong place.
+10. **One output file, written by you** — the deliverable is a single file,
+   `outputs/<project>/<project>-architecture-diagram.drawio.xml` (plus `plan.md`). Never write part files
+   (`arch-part2.xml`, `flow-page.xml`…), scripts (`.sh`, `.py`) or anything the user must run or assemble: you
+   have no shell, and the user should not need one. If the XML is too long for one write, **create** the file
+   with the first section and add each next section to the **same file** with the write tool's **append**
+   command, in document order (Architecture page cells, then the Flow page, then the closing tags). Then read the
+   file back once and check that it opens with `<mxfile` and ends with `</mxfile>`.
 
 Copy the look from `references/example-architecture.drawio.xml` and `references/example-flow.drawio.xml`.
 
@@ -260,7 +267,10 @@ decorative, inferred, and all-to-all arrows.
      the pipeline (Architecture) and starts step `C1` (Flow).
    - **Legend** — lists exactly the edge colours drawn, sits top right.
    - **Flow** — tracks in the fixed order, every edge has ports and a unique step pill, every pill has one panel
-     row (≤ 80 chars), panel height = `60 + 32·headers + 29·steps`, border 40px below the panels.
+     row (≤ 72 chars), panel HTML copied from the example (16px rows), panel height = `68 + 32·headers + 32·steps`,
+     border 40px below the panels. Region bottom = end + 20 and cloud bottom = end + 60 (never the same line);
+     legend 2–3 columns of separate cells, bottom ≤ 206 (clear of the cloud); logos with `imageAspect=1`.
+   - **Output** — exactly one `.drawio.xml` (plus `plan.md`) in `outputs/<project>/`; no part files or scripts.
    - **Checklist** — walk the pre-save checklist below.
    In the delivery summary, list what you checked and anything you could not verify.
 
@@ -502,7 +512,7 @@ If any check fails, fix the specific cell(s) before saving. Report preview statu
 accurately: if a rendering tool was used, state what was checked; if not, state
 "no rendering performed". Always list what the self-review checked.
 
-Save the result to the requested output path.
+Save the result to the requested output path as **one** file (non-negotiable 10: create, then append; never part files or scripts).
 
 
 ## Decision trees for intelligent placement

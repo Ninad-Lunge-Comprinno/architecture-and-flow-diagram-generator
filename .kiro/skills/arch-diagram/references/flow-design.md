@@ -78,7 +78,7 @@ A typical web system lands at **10–20 steps**. Never fewer than 6 numbered ste
 
 Each steps-panel row has four parts:
 - **Hop**: `Source → Target`, using the node names as they appear on the canvas.
-- **What happens**: one line (≤ 80 characters) that says *what* and *why*, e.g. "On a cache miss or write:
+- **What happens**: one line (≤ 72 characters) that says *what* and *why*, e.g. "On a cache miss or write:
   SQL transaction on the writer endpoint."
 - **Protocol**: the protocol/port or API call, e.g. `HTTPS 443`, `PostgreSQL 5432`, `SendMessage`,
   `kms:Decrypt`.
@@ -197,9 +197,11 @@ that has waypoints.
 - [ ] Tracks chosen from the system's real services; VPC tracks contiguous; ≤ 5 tracks.
 - [ ] Every node is in the scope box of its AWS scope **and** inside its track strip.
 - [ ] Every edge has a unique step pill and explicit ports; every step has a panel row; panel tokens = edge tokens.
-- [ ] Panels sized exactly to their rows (`60 + 32·headers + 29·steps`), border 40px below them.
+- [ ] Panels sized exactly to their rows (`68 + 32·headers + 32·steps`), border 40px below them.
 - [ ] Detail checklist (§3) walked for each track: entry, identity, routing, logic, data, async, response, ops.
 - [ ] Tracks in the fixed order (ops … request at the bottom).
+- [ ] Compact: every grid column and every second track row holds at least one node (drop empty ones and
+      recompute the boxes); no track strip with a row of empty space; the legend is 2–3 columns, not one tall block.
 - [ ] No bottom ports on icons; bent edges have channel waypoints; no edge crosses an icon or a label.
 - [ ] Neighbour rule and fan-out stack applied; no shared ports or shared segments; labels ≤ 10 characters
       between neighbours and clear of every node box and every other label.

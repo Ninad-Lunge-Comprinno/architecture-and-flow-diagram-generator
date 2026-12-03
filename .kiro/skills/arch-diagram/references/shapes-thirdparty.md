@@ -22,10 +22,12 @@ rendered in draw.io and shows the vendor logo. The images come from draw.io's ow
 ## Style (copy; change only `image=` and the label)
 
 ```
-shape=image;html=1;imageAspect=0;aspect=fixed;verticalLabelPosition=bottom;verticalAlign=top;align=center;labelBackgroundColor=none;whiteSpace=wrap;labelWidth=160;spacingTop=2;fontSize=18;fontColor=#232F3E;image=<URL>;
+shape=image;html=1;imageAspect=1;aspect=fixed;verticalLabelPosition=bottom;verticalAlign=top;align=center;labelBackgroundColor=none;whiteSpace=wrap;labelWidth=160;spacingTop=2;fontSize=18;fontColor=#232F3E;image=<URL>;
 ```
 
 - **Size:** 100×100 on the Architecture page, 120×120 on the Flow page (same as Flow nodes).
+- **Aspect:** keep `imageAspect=1`. Many logos are not square (the GitHub mark is 448×512), and `imageAspect=0`
+  stretches them to fill the box, so they look squashed.
 - **Label:** the same two-line label as AWS icons: a bold name, then a grey sub-line with the role. For example:
   `&lt;b&gt;GitHub&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:14px;&quot; color=&quot;#6B7280&quot;&gt;source repo&lt;/font&gt;`.
 
