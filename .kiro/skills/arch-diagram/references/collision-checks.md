@@ -134,10 +134,10 @@ If it fails, in this order:
 
 | Trap | Fix |
 |---|---|
-| Two lanes side by side; the left lane's edge to the database crosses the right lane's task icons | the lane that talks to the database sits next to the db subnets |
+| Two lanes side by side; one lane's edge to the database crosses the other lane's task icons | run the edge across an AZ gap (`exitY = entryY` at the gap), never on an icon row (`architecture-v2.md` §8) |
 | Replication lines between AZ copies of a store run through the icon next to them | draw the store as a data lane (`layouts.md` A6): no replication edges |
-| A line runs through a tier heading, a lane or card pill, or an AZ label | move the port or channel (ECR pull: lane top `exitX = 0.9`; IGW → ALB stays on the IGW / ALB row, clear of AZ labels) |
-| Two compute lanes and two data lanes; the far lanes' edges cross the near lanes' icons | the compute lane that calls the data tier sits next to the db column; the main-path store is the nearer data lane |
+| A line runs through a tier heading, a lane or card pill, or an AZ label | move the port or channel (ECR pull: enter the lane top at 0.889, right of a short pill; two-word tier headings; AZ labels start below the request row) |
+| Two compute lanes and two data lanes; the far lanes' edges cross the near lanes' icons | the routed-to compute lane sits next to the ALB; data edges use the AZ gaps (nearer data lane gap 1, farther gap 2) |
 | Two lanes pull from ECR along the same line in the band gap | each lane gets its own channel (30 px apart, move the VPC down if the gap is too small) and its own entry point; the farther lane takes the higher channel and the entry further right |
 | An edge leaves an icon's bottom to reach the node under it | leave from a side, run in the gap channel, enter the target's side or top |
 | Two edges leave the same side of a node at 0.5 | port ledger: 0.25 / 0.5 / 0.75, ordered so the edges do not cross |

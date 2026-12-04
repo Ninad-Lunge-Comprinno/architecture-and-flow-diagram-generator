@@ -5,7 +5,8 @@ only topology-changing questions, and keep the user-facing workflow prompt based
 editable Draw.io file with one architecture page and one primary flow page; do not add extra flows unless requested.
 
 **Source precedence (most authoritative first):**
-1. `references/coords-cheatsheet.md` — **the only source for geometry numbers** (constants, formulas, presets).
+1. `references/coords-cheatsheet.md` — **the source for geometry numbers** (constants, formulas, presets), except the
+   three-tier Architecture page, whose geometry is `references/architecture-v2.md`.
    This file deliberately contains no coordinates: if a number here ever disagrees with the cheatsheet, the
    cheatsheet wins and this file has a bug.
 2. `references/skeleton-3az.drawio.xml` — ready-made blank 3-AZ architecture (preset D1). Copy it; fill in the
@@ -126,12 +127,13 @@ delivery summary what you checked and anything you could not verify.
 - **Architecture page — the allowed set:** inbound path (Users → [CloudFront →] IGW → ALB → lane), ECR (dashed,
   lane → ECR), database (compute lane → data lane), and 2–4 workload edges: through the VPC endpoints bar when
   the design uses endpoints (straight drops to the cards, `layouts.md` A6), otherwise from the lane bottom (A3);
-  ≤ 12 edges in all, ≤ 16 with the endpoints bar. Route 53, Secrets Manager, CloudWatch, KMS, WAF and calls
+  ≤ 12 edges in all, ≤ 18 on the v2 three-tier layout (`architecture-v2.md` §8). Route 53, Secrets Manager, CloudWatch, KMS, WAF and calls
   between workload services go on the Flow page. The Architecture page shows where services are deployed and the
   workload's main path; the Flow page shows every hop.
 - Connect the load balancer to the **lane border**, not to each task, and the compute lane to the **data lane**.
-- **Three-tier presentation** (`layouts.md` A6): tier headings above the subnet columns, data lanes, the VPC
-  endpoints bar when endpoints are used, an architecture-notes panel right of the cloud, subnet swatches in the legend.
+- **Three-tier presentation** (`layouts.md` A6, geometry `architecture-v2.md`): Edge & global card on the left,
+  service band, tier headings, AZ rows with vertical labels, lanes for every multi-AZ service, the VPC endpoints bar
+  when endpoints are used, the workload row, legend and notes in a right column outside the cloud, step pills on edges.
 - **Straight edges:** nodes joined by a horizontal edge share the identical y-centre; lane → DB `exitY` uses three
   decimals (a jog over 2px is a visible kink).
 - **Inbound path without CloudFront:** `Users → IGW → ALB`, straight, no waypoints. No global-band icon may sit on

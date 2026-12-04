@@ -1,5 +1,9 @@
 # Coordinate Cheatsheet
 
+> **Three-tier Architecture page: use `architecture-v2.md` instead.** Its numbers (2560 px page, 72 px icons,
+> lanes, right column) replace this file's Architecture numbers. This file stays the source for the Flow page and for
+> the other archetypes.
+
 > **Single source of truth** for every geometry number. `house-style.md` holds style strings and rules
 > only; steering and SKILL point here. Do not copy numbers into other files.
 >

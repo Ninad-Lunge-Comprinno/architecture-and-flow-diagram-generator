@@ -78,7 +78,7 @@ the self-review (step 8) before you save:
    the self-review, search every `value="` for a stray `"` before its closing quote, and the whole file for a
    bare `&nbsp;` (or any `&` not starting one of those five or a numeric `&#…;` reference).
 11. **Each system looks like itself** — the archetype is chosen, not defaulted (`layouts.md` A1); the Architecture
-   page shows the workload (workload row or stage groups, 2–4 workload edges, 3–6 black numbered callouts); the
+   page shows the workload (workload row or stage groups, 2–4 workload edges, step pills on the edges in the v2 three-tier layout, otherwise 3–6 black numbered callouts); the
    Flow page's dominant track uses its layout pattern (R, E, S, T or D) with a 4 px main path. Write the
    distinctiveness check (`layouts.md` B4) in `plan.md`.
 
@@ -181,7 +181,11 @@ right geometry, empty subnet slots, and the full baseline services row already
 present. Copy it to the output path and fill in the blanks — do not build from
 scratch.
 
-**Use the cheatsheet for all geometry.** `references/coords-cheatsheet.md` is a
+**Three-tier Architecture page: `references/architecture-v2.md` is the geometry** (start from the Architecture
+page of `skeleton-3az.drawio.xml`, compare with `example-architecture.drawio.xml`); it overrides the 120 px
+Architecture numbers below and in the cheatsheet.
+
+**Use the cheatsheet for all other geometry.** `references/coords-cheatsheet.md` is a
 single short file with every coordinate, fill colour, and style string you need.
 Read it first; only open `house-style.md` when you need deeper rules or the
 container style strings.
@@ -487,7 +491,8 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
     - **Database**: compute lane → data lane (solid, across an AZ gap); no replication edges
     - **Workload edges (2–4)**: with VPC endpoints, compute lane → endpoints bar, then a straight drop from the bar
       to each workload card (`layouts.md` A6); without endpoints, lane bottom → card routed below the VPC (A3).
-      3–6 black numbered callouts on the main path (`layouts.md` A4)
+      Step pills (Flow step number + ≤ 2-word phrase) on every edge in the v2 three-tier layout
+      (`architecture-v2.md` §8); other archetypes: 3–6 black numbered callouts on the main path (`layouts.md` A4)
     - **Nothing else.** Route 53, Secrets Manager, CloudWatch, KMS, WAF and calls between workload services
       belong on the **Flow page only**.
     The Architecture page shows *where services are deployed* and the workload's main path; the Flow page shows
@@ -507,8 +512,8 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
 30. **EKS/ECS→DB exitY** — use `(db_abs_yc − lane_abs_top) / lane_h` to **three decimals**
     (0.077 / 0.491 / 0.905 at default scale), not 0.5. The line must be straight: any jog
     over 2px is a visible kink.
-31. **Edge density** — at most 12 edges on the architecture page (allowed set + workload edges); at most 16 when
-    the endpoints bar is drawn (lane → bar and bar → card edges). Decorative or
+31. **Edge density** — at most 12 edges on the architecture page (allowed set + workload edges); at most 18 on the
+    v2 three-tier layout (`architecture-v2.md` §8: DNS, WAF, GitHub and per-lane ECR pulls included). Decorative or
     all-to-all arrows make the diagram unreadable. Remove non-essential edges before
     adding new ones.
 32. **Edge labels** — short (≤4 words), on straight segments, `labelBackgroundColor=#FFFFFF`.
