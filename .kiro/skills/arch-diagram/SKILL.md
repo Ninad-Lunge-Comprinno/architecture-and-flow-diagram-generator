@@ -181,6 +181,9 @@ right geometry, empty subnet slots, and the full baseline services row already
 present. Copy it to the output path and fill in the blanks — do not build from
 scratch.
 
+**Flow page: `references/flow-v2.md` is the geometry** (start from the Flow page of `skeleton-3az.drawio.xml`,
+compare with `example-flow.drawio.xml`).
+
 **Three-tier Architecture page: `references/architecture-v2.md` is the geometry** (start from the Architecture
 page of `skeleton-3az.drawio.xml`, compare with `example-architecture.drawio.xml`); it overrides the 120 px
 Architecture numbers below and in the cheatsheet.
@@ -284,7 +287,7 @@ decorative, inferred, and all-to-all arrows.
    Keep only the legend rows for the edge kinds you drew (plus the callout row). Fill in the title context line.
 7. Build the Flow page from `references/flow-design.md` (read `references/example-flow.drawio.xml` once for
    look and routing): pick the tracks, pick the **layout pattern** of the dominant journey and order the columns
-   by the journey (`layouts.md` B1–B3), place nodes on the column × track grid (cheatsheet "Flow page (v2)"),
+   by the journey (`layouts.md` B1–B3), place nodes on the column × track grid (`references/flow-v2.md`),
    draw each step with its pill, write one steps-panel row per step, list the tracks in the legend. Walk the
    detail checklist (flow-design §3) for every track before saving.
 8. **Self-review the written XML** (re-read the file; do not review from memory). Work through these passes in

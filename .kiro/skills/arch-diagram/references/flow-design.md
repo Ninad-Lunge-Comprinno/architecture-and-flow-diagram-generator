@@ -4,8 +4,9 @@ The Flow page explains **how the system behaves**: who calls what, in which orde
 which protocol and credentials. A Flow page that is one row of icons with five arrows is a failure even when it
 looks tidy. Every system has a different set of journeys, so every Flow page should look different.
 
-Geometry (grid, slots, channels, panel sizes) lives in `coords-cheatsheet.md`, "Flow page (v2)". This file
-holds the design rules and the pattern library. The worked example is `example-flow.drawio.xml`. Read it once
+Geometry (tracks, column grid, scope boxes, routing, panel sizes) lives in `flow-v2.md`; it overrides the cheatsheet's
+"Flow page (v2)" section. This file
+holds the design rules and the pattern library. The worked example is `example-flow.drawio.xml` (MedLens); start from the Flow page of `skeleton-3az.drawio.xml`. Read it once
 before your first Flow page: it is the reference for look, density and routing. Do **not** copy its services.
 
 ---

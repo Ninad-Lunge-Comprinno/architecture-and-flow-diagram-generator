@@ -3,6 +3,9 @@
 > **Three-tier Architecture page: use `architecture-v2.md` instead.** Its numbers (2560 px page, 72 px icons,
 > lanes, right column) replace this file's Architecture numbers. This file stays the source for the Flow page and for
 > the other archetypes.
+>
+> **Flow page: use `flow-v2.md`** (tracks at y 320 + 320·k, columns 120 / 380 / 660 / 1000 + 280·k, 2420 px frame);
+> it replaces the "Flow page (v2)" numbers below.
 
 > **Single source of truth** for every geometry number. `house-style.md` holds style strings and rules
 > only; steering and SKILL point here. Do not copy numbers into other files.

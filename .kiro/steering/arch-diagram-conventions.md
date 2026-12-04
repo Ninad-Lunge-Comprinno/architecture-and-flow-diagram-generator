@@ -6,7 +6,7 @@ editable Draw.io file with one architecture page and one primary flow page; do n
 
 **Source precedence (most authoritative first):**
 1. `references/coords-cheatsheet.md` — **the source for geometry numbers** (constants, formulas, presets), except the
-   three-tier Architecture page, whose geometry is `references/architecture-v2.md`.
+   three-tier Architecture page (`references/architecture-v2.md`) and the Flow page (`references/flow-v2.md`).
    This file deliberately contains no coordinates: if a number here ever disagrees with the cheatsheet, the
    cheatsheet wins and this file has a bug.
 2. `references/skeleton-3az.drawio.xml` — ready-made blank 3-AZ architecture (preset D1). Copy it; fill in the
@@ -149,7 +149,7 @@ delivery summary what you checked and anything you could not verify.
 ## Flow page
 
 The Flow page is the detailed explanation of behaviour: design it with `references/flow-design.md`, geometry
-from the cheatsheet "Flow page (v2)".
+from `references/flow-v2.md`.
 
 - **Tracks, not a spine:** one tinted strip per journey type the system really has — `request` always, plus
   `async`, `pipeline`, `ai`, `delivery`, `ops` when their services exist — in the fixed order top → bottom: ops,

@@ -137,6 +137,9 @@ lane bottom (A3).
 
 ## Part B: Flow page
 
+Geometry: `flow-v2.md` (tracks, column grid, two-row dominant track, steps panels). Example: `example-flow.drawio.xml`.
+The rules below decide the shape of the dominant track and the column order inside that grid.
+
 ### B1. Pick the layout pattern from the dominant journey
 
 The **dominant journey** is the one the system exists for (the most steps, or the user's stated purpose). Its track
