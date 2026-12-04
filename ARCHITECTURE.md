@@ -73,6 +73,7 @@ sources (most authoritative first):
 | `.kiro/skills/arch-diagram/references/house-style.md` | Hierarchy, container styles, colours, edge rules, visual language (no numbers) |
 | `.kiro/skills/arch-diagram/references/shapes-thirdparty.md` | Verified draw.io logos for external systems; placement of the source repo and third-party card |
 | `.kiro/skills/arch-diagram/references/flow-design.md` | Flow page design: tracks, pattern library, detail checklist, ports and channels |
+| `tools/check_drawio.py`, `tools/place_labels.py` | Overlap checker and Flow label placer (Python 3 stdlib); the agent's only shell commands (SKILL.md step 9); CI runs the checker on the reference files |
 | `.kiro/skills/arch-diagram/references/collision-checks.md` | Hand-run overlap checks written as tables in plan.md: node grid, edge paths, labels, callouts, known traps |
 | `.kiro/skills/arch-diagram/references/layouts.md` | Shape of both pages: archetype choice, workload row and edges, numbered callouts, Flow layout patterns, distinctiveness check |
 | `.kiro/skills/arch-diagram/references/example-flow.drawio.xml` | Worked Flow example (reviewed) — look and density reference, not a topology |

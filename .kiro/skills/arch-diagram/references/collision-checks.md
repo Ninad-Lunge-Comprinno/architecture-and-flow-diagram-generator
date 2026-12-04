@@ -1,8 +1,14 @@
 # Collision checks (do them on paper, record them in plan.md)
 
 Overlapping icons, labels sitting on icons and lines running through icons are the most common defects in
-generated diagrams. This file is the procedure that finds them. You have no shell: work every step by hand, write
-each table in `plan.md`, and fix the XML before saving. A check is not done until its table is in `plan.md`.
+generated diagrams. This file is the procedure that finds them and the reference for fixing what
+`tools/check_drawio.py` reports (SKILL.md step 9).
+
+- **Checker available** (the normal case): place nodes and route edges with these rules, run the checker, and use
+  the sections below to fix each finding. Its output replaces the C1–C3 tables in `plan.md`; still do C4 and C5
+  by hand (the checker does not know Flow step numbers or which lane talks to the database).
+- **No shell** (the command is refused or the tool is missing): work every step by hand, write each table in
+  `plan.md`, and fix the XML before saving. A check is not done until its table is in `plan.md`.
 
 Run order: **C1 nodes → C2 edge paths → C3 labels (Flow) → C4 callouts (Architecture) → C5 known traps.**
 After any fix, redo the table for the cells you moved and every edge that touches them.

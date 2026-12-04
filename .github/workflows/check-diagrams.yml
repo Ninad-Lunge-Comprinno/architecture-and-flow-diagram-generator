@@ -1,0 +1,16 @@
+name: check-reference-diagrams
+on:
+  push:
+    paths: ['.kiro/skills/arch-diagram/references/*.xml', 'tools/**']
+  pull_request:
+    paths: ['.kiro/skills/arch-diagram/references/*.xml', 'tools/**']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reference diagrams have no overlaps
+        run: |
+          for f in .kiro/skills/arch-diagram/references/*.drawio.xml; do
+            echo "== $f"; python3 tools/check_drawio.py "$f"
+          done

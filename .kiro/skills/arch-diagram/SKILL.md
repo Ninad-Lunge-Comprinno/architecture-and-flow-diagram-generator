@@ -63,8 +63,9 @@ the self-review (step 8) before you save:
    is in the wrong place.
 10. **One output file, written by you** — the deliverable is a single file,
    `outputs/<project>/<project>-architecture-diagram.drawio.xml` (plus `plan.md`). Never write part files
-   (`arch-part2.xml`, `flow-page.xml`…), scripts (`.sh`, `.py`) or anything the user must run or assemble: you
-   have no shell, and the user should not need one. If the XML is too long for one write, **create** the file
+   (`arch-part2.xml`, `flow-page.xml`…), scripts (`.sh`, `.py`) or anything the user must run or assemble. Your
+   only shell commands are the two checkers in `tools/` (step 9); never write or run anything else. If the XML
+   is too long for one write, **create** the file
    with the first section and add each next section to the **same file** with the write tool's **append**
    command, in document order (Architecture page cells, then the Flow page, then the closing tags). Then read the
    file back once and check that it opens with `<mxfile` and ends with `</mxfile>`.
@@ -308,6 +309,7 @@ decorative, inferred, and all-to-all arrows.
      by moving whole tracks so the row counts are as close as possible.
    - **Collisions** — `references/collision-checks.md` C1–C5 done, every table in `plan.md` and every row ✓;
      track title pills horizontal at the strip's top-left, nothing within 12 px of them.
+   - **Machine check** — run step 9 and paste its final output into `plan.md`.
    - **Distinct** — write the three lines of the distinctiveness check (`layouts.md` B4) in `plan.md`; if either
      page would look the same for a different system, change the layout before saving.
    - **Checklist** — walk the pre-save checklist below.
@@ -704,8 +706,24 @@ NOT remove it. Note the evidence in the delivery summary.
 - No CloudFront icon invented. Inbound path: Users → IGW → ALB.
 - VPC height and lane height recalculated from N=2 formulas.
 
+9. **Run the checkers** (after the self-review, before you deliver). They test what is easy to miscount by hand:
+   ```
+   python3 tools/check_drawio.py outputs/<project>/<project>-architecture-diagram.drawio.xml
+   ```
+   - `clean` → done. Paste the output into `plan.md`.
+   - Label findings ("within 12 px of…", "does not fit on its segment") → run
+     `python3 tools/place_labels.py <same file>`; it moves labels along their lines. Labels it reports as fitting
+     nowhere: shorten the phrase (≤ 8 characters between neighbouring columns) or keep only the step pill.
+   - Every other finding (a line through an icon or its label, a bottom port, a shared port or line, a crooked
+     waypoint, nodes off the grid) → fix the XML using `references/collision-checks.md` (the hint on each line
+     says what to change), then run the checker again.
+   - Repeat until it prints `clean`, at most **three rounds**. If findings remain, deliver anyway and list them in
+     the summary. If the shell tool is unavailable or the command is refused, do the C1–C5 tables by hand and say
+     in the summary that the machine check did not run.
+
 ## 4. Deliver
 
 Provide the Draw.io file path, name the archetype, the Flow layout pattern and the Flow tracks you used
 (with step counts), say in one sentence what makes this diagram specific to the system, and mention any assumptions that remain (protocols, ports,
-journeys inferred from a cost estimate). Keep the summary brief.
+journeys inferred from a cost estimate), and the checker result (`clean`, or the findings left). Keep the
+summary brief.

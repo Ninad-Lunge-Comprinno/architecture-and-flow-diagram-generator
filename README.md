@@ -9,10 +9,22 @@ Diagrams are authored directly by Kiro's reasoning — no code is run at
 generation time. The agent reads the requirements, references, and template,
 then writes valid Draw.io XML.
 
-**Review:** there are no scripts. The agent is steered entirely by Markdown
-(SKILL.md, steering, references) and reviews its own XML before saving: it
-re-reads the file and works through the self-review in SKILL.md step 8
-(inventory, geometry, z-order, edge routing, legend, Flow checks).
+**Review:** the agent is steered by Markdown (SKILL.md, steering, references) and reviews its own XML before
+saving: it re-reads the file and works through the self-review in SKILL.md step 8 (inventory, geometry, z-order,
+edge routing, legend, Flow checks). Then it runs two small checkers (SKILL.md step 9), the only commands its
+shell is allowed to run:
+
+```
+python3 tools/check_drawio.py outputs/<project>/<project>-architecture-diagram.drawio.xml   # find overlaps
+python3 tools/place_labels.py outputs/<project>/<project>-architecture-diagram.drawio.xml   # move edge labels clear
+```
+
+`check_drawio.py` reports lines through icons or labels, bottom ports, shared ports and lines, crooked waypoints,
+nodes off the Flow grid and colliding edge labels; it exits 0 when clean. `place_labels.py` moves Flow edge labels
+along their lines until they are clear. Both use only the Python 3 standard library (no installs). You can run them
+yourself on any diagram, too. CI runs the checker on the reference files in `.kiro/skills/arch-diagram/references/`
+so the examples the agent copies stay clean. Kiro CLI 2.x reads the shell allow-list from the agent's
+`toolsSettings`; on CLI V3 run `/upgrade-agent` to convert it to `permissions`.
 
 ## Repository layout
 

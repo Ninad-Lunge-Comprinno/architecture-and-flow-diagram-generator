@@ -6,7 +6,8 @@
     "glob",
     "grep",
     "read",
-    "write"
+    "write",
+    "shell"
   ],
   "allowedTools": [
     "read",
@@ -18,6 +19,12 @@
     "write": {
       "allowedPaths": [
         "outputs/**"
+      ]
+    },
+    "shell": {
+      "allowedCommands": [
+        "^python3 tools/check_drawio\\.py outputs/[\\w-]+(/[\\w-]+)*\\.drawio\\.xml$",
+        "^python3 tools/place_labels\\.py outputs/[\\w-]+(/[\\w-]+)*\\.drawio\\.xml( --dry-run)?$"
       ]
     }
   },

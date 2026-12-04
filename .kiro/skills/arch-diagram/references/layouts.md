@@ -62,6 +62,8 @@ exit ports   exitX distinct per edge; a target directly below the lane gets a st
              exitX = (target_x_abs − lane_abs_x) / lane_w (4 decimals), no waypoints, no channel needed
 order        edges turning LEFT: the farther target takes the left-most port and the smallest k (highest channel);
              edges turning RIGHT: mirror. Then no two workload edges cross.
+             every drop must clear the last AZ's task icon and its label: pick exitX outside the task's x-range
+             (the lane's left or right margin), never under the task
 waypoints    (port_x, y_k), (target_x_abs, y_k)
 style        colour by what the edge carries (cheatsheet "Edge styles"): async pink dashed, AI / ML teal solid,
              data violet solid, application blue solid
