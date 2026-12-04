@@ -117,8 +117,8 @@ uses one of these patterns; supporting tracks keep the plain one-row layout. Wri
 
 Pattern details:
 
-- **Stage header (S):** text cell `f-stage-<k>`, x = column x − 20, y = track top + 12, w = 160, h = 22,
-  `text;html=1;align=center;fontSize=13;fontStyle=1;fontColor=#6B7280;`. Give the track 2 rows if any stage has two
+- **Stage header (S):** text cell `f-stage-<k>`, x = column x − 40, y = track top + 20, w = 200, h = 28 (right of the track title pill),
+  `text;html=1;align=center;fontSize=17;fontStyle=1;fontColor=#6B7280;`. Give the track 2 rows if any stage has two
   nodes.
 - **Shared store (T):** the reader on the request track leaves its **top** (or right) side, rises in the near channel
   and enters the store's **left** side. Never into the store's bottom (its label).
@@ -142,7 +142,9 @@ Columns are ordered by **the order the dominant journey first reaches each node*
 
 - The dominant journey's happy-path edges are **4 px** (`strokeWidth=4`); every other edge keeps its width.
 - A **branch** (cache miss, retry, DLQ, failure, optional call) is 2 px and its verb phrase starts with the condition:
-  `miss: SQL`, `fail: DLQ`, `retry`. Keep it ≤ 10 characters between neighbours.
+  `miss: SQL`, `fail: DLQ`, `retry`. Keep it ≤ 8 characters between neighbours; when even that does not fit
+  (label table, cheatsheet "Flow collision checks"), keep only the pill: the 2 px line and the panel row carry the
+  condition.
 - The legend's pattern column gets a fourth row `Branch / condition` (2 px sample in `#374151`).
 
 ### B4. Distinctiveness check (self-review)

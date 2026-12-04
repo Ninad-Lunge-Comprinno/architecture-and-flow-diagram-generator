@@ -402,7 +402,7 @@ VPC-bound node down to `request`. A track inside that span keeps its regional no
 **Columns (x of the 120×120 node):**
 
 ```
-actor column          x = 120                          (outside the cloud; track pill sits at x=50 w=44)
+actor column          x = 120                          (outside the cloud, below its track's title pill)
 cloud box             x = 320, y = 230
 global column i       gx_i = 380 + 280·i               (i < g; inside the cloud, left of the region)
 region box            region_x = 320 + 280·g   (g = 0 → 380),  y = 290
@@ -410,7 +410,7 @@ grid column k         x_k = region_x + 120 + 280·k     (k < nl: regional-left; 
 VPC box               vpc_x = x_nl − 60                  (nl = 0 → region_x + 60, as before)
 vpc_r = x_(nl+nv-1) + 180   region_r = x_(nl+nv+nr-1) + 180   cloud_r = region_r + 60
 external column       ext_x = cloud_r + 80             (optional, third-party systems on the right)
-border_w = max(2200, cloud_r + 60, ext_x + 180 if used)
+border_w = max(2400, cloud_r + 60, ext_x + 180 if used)   (2400: two steps panels at 20px text)
 ```
 
 Pitch 280 = 120 icon + 160 gap. Channels for vertical travel (right of a node at x): **near** `x + 170`,
@@ -424,7 +424,11 @@ Pitch 280 = 120 icon + 160 gap. Channels for vertical travel (right of a node at
 T_0 = 320      H(rows) = 320 + 240·(rows − 1)      (rows 1–3; 3 only for the hub pattern E)      T_(i+1) = T_i + H_i      end = T_last + H_last
 node top (row r)  = T_i + 80 + 240·r                 (centre = top + 60)
 track strip       x = 40, y = T_i, w = border_w − 80, h = H_i − 10        id f-track-<track>
-track label pill  x = 50, y = T_i + 10, w = 44, h = H_i − 30              id f-tracklabel-<track>
+track title pill  x = 56, y = T_i + 16, h = 36, w = 40 + 11·chars (≤ 15 chars, so w ≤ 205)   id f-tracklabel-<track>
+                  HORIZONTAL, top-left of the strip like a service card's title pill (never a vertical pill on the
+                  left edge: actors and GitHub sit there). Its right end (≤ 261) stays left of the actor channel (280).
+                  style rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor={C};strokeColor=none;fontColor=#FFFFFF;
+                        fontStyle=1;fontSize=18;align=center;verticalAlign=middle;
 VPC box           y = T_a + 30, h = (T_b + H_b − 20) − y                  (spans only the VPC tracks a..b)
 region box        y = 290, h = end − 270   (bottom = end + 20)
 cloud box         y = 230, h = end − 170   (bottom = end + 60: 40 px below the region; the two bottoms never touch)
@@ -434,12 +438,13 @@ cloud box         y = 230, h = end − 170   (bottom = end + 60: 40 px below the
 
 ```
 steps panels  y = end + 100, two panels: w = (border_w − 120) / 2, x = 40 and 80 + w     ids f-steps-1, f-steps-2
-              h = max over the two panels of (68 + 32·tracks_in_panel + 32·steps_in_panel)  — exact, both panels;
+              h = max over the two panels of (80 + 40·tracks_in_panel + 40·steps_in_panel)  — exact, both panels;
               count the rows you actually wrote in each panel (a panel with 13 steps sized for 10 overflows)
-              (fill panels by balancing rows; a track's rows stay together; "what happens" ≤ 72 chars, one line)
+              (fill panels by balancing rows; a track's rows stay together). One line per row:
+              hop ≤ 26 chars, "what happens" ≤ 56 chars, protocol ≤ 16 chars
               panel HTML: copy f-steps-1 from example-flow.drawio.xml VERBATIM and change only the rows. Its sizes are
-              part of the formula: title 20px/26px, rows 16px/20px line-height, headers 14px, pills 14px. Never smaller
-              (13px text is unreadable at page zoom); w ≥ 1040
+              part of the formula: title 26px/32px, rows 20px/26px line-height, track headers 17px, pills 16px. Never
+              smaller (the page is viewed zoomed out); w ≥ 1140
 legend        shared component (see "Legend (both pages)"), id f-legend
 title         x = 300.9, y = 0, w = 760, h = 200 (adds a grey context line under the name)
 border        x = 0, y = 0, w = border_w, h = end + 100 + steps_h + 40   (panel bottom + 40: no empty band)
@@ -452,7 +457,7 @@ bottom of an icon.
 **Preset F1 (shipped skeleton):** g = 1, nv = 3, nr = 2, tracks `ops` (1 row) over `request` (2 rows, VPC).
 region_x 600, vpc_x 660, x_k = 720 / 1000 / 1280 | 1560 / 1840, gx_0 = 380. Boxes: cloud 320,230,1760×1030;
 region 600,290,1420×930; VPC 660,670,800×510. Rows: ops y = 400, request y = 720 / 960; end 1200;
-steps y 1300 (w 1040, x 40 / 1120); border 2200 × (1340 + steps_h).
+steps y 1300 (w 1140, x 40 / 1220); border 2400 × (1340 + steps_h).
 
 **Worked example (example-flow.drawio.xml):** g = 2, nv = 3, nr = 1, tracks ops(1) · delivery(1) · async(2, VPC) ·
 request(2, VPC): gx = 380 / 660, region_x 880, x_k = 1000 / 1280 / 1560 | 1840.
@@ -474,14 +479,15 @@ request(2, VPC): gx = 380 / 660, region_x 880, x_k = 1000 / 1280 / 1560 | 1840.
 **Step pill (edge value starts with it; colour = track colour):**
 
 ```html
-<span style="display:inline-block;min-width:16px;padding:1px 7px;border-radius:12px;background:#2563EB;color:#FFFFFF;font-weight:700;font-size:13px;text-align:center;">3</span>&nbsp;route
+<span style="display:inline-block;min-width:20px;padding:2px 9px;border-radius:14px;background:#2563EB;color:#FFFFFF;font-weight:700;font-size:16px;text-align:center;">3</span>&nbsp;route
 ```
 
 (escape it in the XML attribute: `&lt;span style=&quot;…&quot;&gt;3&lt;/span&gt;&amp;nbsp;route`). The steps panel
 uses the same pill in its first column, so edges and rows match one-to-one.
 
-**Node label (two lines):** `<b>Orders API</b><br><font style="font-size:14px;" color="#6B7280">ECS Fargate</font>`;
-icon style as usual with `labelWidth=170;spacingTop=4`.
+**Node label (two lines):** `<b>Orders API</b><br><font style="font-size:17px;" color="#6B7280">ECS Fargate</font>`;
+icon style as usual with `labelWidth=230;spacingTop=4;fontSize=22;`. Name ≤ 18 chars, sub-line ≤ 22 chars (one line
+each). **Label zone** of a node at (x, y): `x − 55 … x + 175`, `y + 120 … y + 185`: nothing else may touch it.
 
 **External system** (GitHub, SaaS, on-prem): a 120×120 node with its **logo** from `shapes-thirdparty.md`
 (never an empty or dashed box), in the actor column of the track it starts (GitHub → CI/CD track, step `C1` into
@@ -501,7 +507,7 @@ the pipeline) or in the external column right of the cloud.
 **Flow edge styles** (`{C}` = track colour; add the port string `exitX=…;exitY=…;entryX=…;entryY=…;` with Dx/Dy 0):
 
 ```
-sync    edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=16;orthogonalLoop=1;jettySize=auto;html=1;jumpStyle=arc;jumpSize=12;strokeWidth=3;strokeColor={C};endArrow=block;endFill=1;endSize=7;fontSize=14;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;spacing=4;
+sync    edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=16;orthogonalLoop=1;jettySize=auto;html=1;jumpStyle=arc;jumpSize=12;strokeWidth=3;strokeColor={C};endArrow=block;endFill=1;endSize=7;fontSize=17;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;spacing=4;
 async   …same…;dashed=1;dashPattern=8 6;
 control …same…;strokeWidth=2;endArrow=open;dashed=1;dashPattern=2 4;      (DNS, WAF inspect, secrets/KMS, responses)
 main    the dominant journey's happy path: sync/async style with strokeWidth=4   (layouts.md B3)
@@ -509,6 +515,24 @@ branch  cache miss, retry, DLQ, failure, optional: sync/async style with strokeW
 ```
 
 No `whiteSpace=wrap` on edges: it wraps labels word by word.
+
+**Scope box labels** (`f-cloud`, `f-region`, `f-vpc`): `fontSize=22`.
+
+### Flow collision checks (write both tables in `plan.md` before saving)
+
+```
+node table    one line per node: id · track · row · column · x · y. x must be a column x from "Columns", y a
+              row top from "Tracks" (node top = T_i + 80 + 240·r). No two nodes share an (x, y); within a row,
+              consecutive x differ by ≥ 280. A node that is not on the grid is the usual cause of overlapping icons.
+label table   one line per edge label: edge · label point · box. Box: w = 48 + 10·phrase_chars, h = 32, centred on
+              the label point (draw.io puts it at the middle of the whole path; mxGeometry x = −1 … 1 moves it
+              along the path). The box must lie inside ONE segment (never across a bend; a vertical segment is
+              fine, the white label background hides the line) and stay ≥ 12 px from every icon box
+              (x … x+120, y … y+120), every label zone, every other label box, the track title pills and the
+              scope box titles. Between two neighbouring columns the gap is 160 px, so the phrase there is ≤ 8
+              characters (w ≤ 128). Channels next to icons fit no phrase. No room: shorten the phrase, move the
+              label along the path, or keep only the pill (the panel row still carries the detail).
+```
 
 ---
 
@@ -519,13 +543,14 @@ on both pages. Ids: `legend*` on the Architecture page, `f-legend*` on Flow page
 architecture edges).
 
 ```
-card     id legend | f-legend, x0 = border_w − 40 − w, y0 = 30, w = 32 + 280·columns, h = 92 + 28·(rows − 1)
-         rows = the tallest column (≤ 4 rows per column, so h ≤ 176 and the bottom ≤ 206, above the cloud at y 230)
+card     id legend | f-legend, x0 = border_w − 40 − w, y0 = 20, w = 32 + 300·columns, h = 88 + 32·(rows − 1)
+         rows = the tallest column (≤ 4 rows per column, so h ≤ 184 and the bottom ≤ 204, above the cloud at y 230)
          style rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D1D5DB;align=left;verticalAlign=top;
-heading  id <card>-head, text "Legend" (bold 15px) at (x0 + 16, y0 + 10), 200×26
-row i, column c   y = y0 + 56 + 28·i,  x = x0 + 16 + 280·c   (≤ 4 rows per column)
+heading  id <card>-head, text "Legend" at (x0 + 16, y0 + 12), 200×30,
+         style text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#111827;
+row i, column c   y = y0 + 58 + 32·i,  x = x0 + 16 + 300·c   (≤ 4 rows per column)
   sample edge  id <card>-s<c><i>, sourcePoint (x, y) → targetPoint (x + 54, y), style endArrow=none;html=1;rounded=0;strokeWidth=…;strokeColor=…;(dashed…)
-  text         id <card>-t<c><i>, at (x + 64, y − 12), 200×24, style text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#374151;
+  text         id <card>-t<c><i>, at (x + 64, y − 15), 230×30, style text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=18;fontColor=#374151;
 ```
 
 Architecture page: one row per edge kind drawn (request path, data access, async, AI / ML call, image pull,
@@ -579,7 +604,9 @@ others in the region.
 | ECR edge entering ECR's bottom (its label) | end on the `svc-delivery` card's bottom border under ECR |
 | legend made of Unicode line glyphs | shared legend component with real line samples |
 | Flow tracks with request on top | fixed order: ops → delivery → pipeline → ai → async → request (bottom) |
-| steps panel taller than its rows / long step sentences / 13px panel text | `h = 68 + 32·headers + 32·steps`, ≤ 72 chars per step |
+| steps panel taller than its rows / long step sentences / small panel text | `h = 80 + 40·headers + 40·steps`, 20px rows, ≤ 56 chars per step |
+| vertical track label pill on the strip's left edge (actors and GitHub overlap it) | horizontal title pill at the strip's top-left (x 56, y T + 16, h 36) |
+| icons or step labels overlapping on the Flow page | node table + label table (cheatsheet "Flow collision checks") |
 | empty public subnets while tasks call AWS APIs | NAT Gateway per AZ (or VPC endpoints), asked; ALB → lane via the AZ 1/2 gap |
 | GitHub / SaaS drawn inside the AWS Cloud, as AWS icons or as empty dashed boxes | real logo from `shapes-thirdparty.md`; repo left of the cloud → pipeline, SaaS in a `Third-party` card on the right |
 | GitHub drawn but not connected | `e-src`: repo → pipeline icon (Architecture) and step `C1` (Flow) |

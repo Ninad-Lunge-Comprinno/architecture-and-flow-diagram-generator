@@ -44,11 +44,15 @@ the self-review (step 8) before you save:
 4. **Flow track order** — top → bottom: ops, delivery, pipeline, ai, async, **request at the bottom**.
 5. **Flow ports** — every Flow edge has explicit `exitX/exitY/entryX/entryY` (+ waypoints when it bends).
 6. **No overlaps** — no edge through an icon or its label, no port on an icon's bottom, no filled container drawn
-   over earlier content (lanes after the AZ cells).
-7. **Steps panels sized to content** — each panel needs `68 + 32·track headers + 32·steps`; both panels take the
-   **taller** panel's height (they sit side by side), and whole tracks are moved between panels so the shorter one
-   is filled as far as possible. Each "what happens" ≤ 72 characters (one line); border bottom = panel bottom + 40.
-   No other empty space.
+   over earlier content (lanes after the AZ cells). On the Flow page, write the **node table** and the **label
+   table** in `plan.md` (cheatsheet "Flow collision checks"): every node on an exact grid slot, every edge label
+   box on a long-enough horizontal segment and ≥ 12 px clear of icons, label zones, other labels and pills.
+7. **Steps panels sized to content, readable type** — each panel needs `80 + 40·track headers + 40·steps` (20px
+   rows); both panels take the **taller** panel's height (they sit side by side), and whole tracks are moved
+   between panels so the shorter one is filled as far as possible. One line per row: hop ≤ 26, "what happens"
+   ≤ 56, protocol ≤ 16 characters; border bottom = panel bottom + 40. No other empty space. Flow type sizes are
+   fixed (cheatsheet): node names 22px, sub-lines 17px, edge labels 17px, step pills 16px, track title pills
+   18px (horizontal, top-left of the strip), legend 18px.
 8. **Real logos for external systems** — GitHub, SaaS, payments, chat and on-prem use their logo from the draw.io
    library (`references/shapes-thirdparty.md`), never an empty or dashed box. Every external system has an edge.
    A source repo sits **left of the cloud**, level with the CI/CD card, with an edge into the pipeline
@@ -294,14 +298,16 @@ decorative, inferred, and all-to-all arrows.
      the pipeline (Architecture) and starts step `C1` (Flow).
    - **Legend** — lists exactly the edge colours drawn, sits top right.
    - **Flow** — tracks in the fixed order, every edge has ports and a unique step pill, every pill has one panel
-     row (≤ 72 chars), panel HTML copied from the example (16px rows), panel height = `68 + 32·headers + 32·steps`,
+     row (≤ 56 chars), panel HTML copied from the example (20px rows), panel height = `80 + 40·headers + 40·steps`,
      border 40px below the panels. Region bottom = end + 20 and cloud bottom = end + 60 (never the same line);
      legend 2–3 columns of separate cells, bottom ≤ 206 (clear of the cloud); logos with `imageAspect=1`.
    - **Output** — exactly one `.drawio.xml` (plus `plan.md`) in `outputs/<project>/`; no part files or scripts; no
      unescaped `"` / `<` / `&` inside any attribute value (non-negotiable 10).
    - **Panel rows** — count the step rows and track headers **actually written** in each panel (not the plan),
-     compute `68 + 32·headers + 32·steps` for each, and give both panels the larger height. Balance the panels
+     compute `80 + 40·headers + 40·steps` for each, and give both panels the larger height. Balance the panels
      by moving whole tracks so the row counts are as close as possible.
+   - **Collisions (Flow)** — node table and label table written and clean (cheatsheet "Flow collision checks");
+     track title pills horizontal at the strip's top-left, nothing within 12 px of them.
    - **Distinct** — write the three lines of the distinctiveness check (`layouts.md` B4) in `plan.md`; if either
      page would look the same for a different system, change the layout before saving.
    - **Checklist** — walk the pre-save checklist below.

@@ -350,7 +350,8 @@ numbers in the cheatsheet, "Flow page (v2)". In short:
 
 - **Flat**: every node and edge is `parent="1"` with absolute coordinates; the `f-cloud`, `f-region`, `f-vpc` scope
   boxes are decorative (`container=0`). Each node sits in the box of its AWS scope (judge it by position).
-- **Tracks**: tinted full-width strips (`f-track-<name>`) with a vertical label pill, one per journey type, in a
+- **Tracks**: tinted full-width strips (`f-track-<name>`) with a horizontal title pill at the top-left (like a
+  service card), one per journey type, in a
   fixed order top → bottom: ops, delivery, pipeline, ai, async, **request (bottom)**. Rows are tracks; columns
   follow the dominant journey inside the scope boxes, and the dominant track takes its layout pattern
   (`layouts.md` B1–B3). The VPC box spans only the tracks that hold VPC-bound nodes (down to request).
@@ -488,9 +489,11 @@ The Architecture and Flow pages must look like they were drawn by the same perso
 - **Same frame**: logo, title with grey context line, metadata, and the **same legend component** top right.
 - **Same palette**: AWS category colours on icons; one semantic palette for lines (§8), Flow tracks and service
   cards (ops slate, delivery orange, async pink, pipeline/data violet, AI teal, request/global blue).
-- **Same shapes**: tinted rounded bands and cards with a colour pill: Flow tracks on the Flow page (a vertical pill,
+- **Same shapes**: tinted rounded bands and cards with a colour pill: Flow tracks on the Flow page (a horizontal title pill at the strip's top-left,
   since the strip is full width), service cards on the Architecture page (a title pill at the top-left). AWS group containers for Cloud / Region / VPC on both.
-- **Same type**: icon labels 18px bold + 14px grey sub-line; pills 13px; 3px lines with block arrows and arc jumps.
+- **Same type**: Architecture icon labels 18px bold + 14px grey sub-line, tag pills 13px; Flow nodes 22px bold + 17px
+  sub-line, edge labels 17px, step pills 16px, track title pills 18px, steps panel rows 20px; legend 18px on both
+  pages; 3px lines with block arrows and arc jumps.
 - **Air**: 160px icon pitch in cards, 280px column pitch on Flow pages, 30px between cards, nothing touching a border.
 - No decorative colour, gradients or shadows.
 - **Pick the archetype that fits the system** (SKILL.md "Choose the layout archetype"): the 3-AZ three-tier

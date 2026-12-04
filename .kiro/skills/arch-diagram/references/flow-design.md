@@ -84,7 +84,7 @@ A typical web system lands at **10–20 steps**. Never fewer than 6 numbered ste
 
 Each steps-panel row has four parts:
 - **Hop**: `Source → Target`, using the node names as they appear on the canvas.
-- **What happens**: one line (≤ 72 characters) that says *what* and *why*, e.g. "On a cache miss or write:
+- **What happens**: one line (≤ 56 characters) that says *what* and *why*, e.g. "On a cache miss or write:
   SQL transaction on the writer endpoint."
 - **Protocol**: the protocol/port or API call, e.g. `HTTPS 443`, `PostgreSQL 5432`, `SendMessage`,
   `kms:Decrypt`.
@@ -237,8 +237,12 @@ that has waypoints.
       system.
 - [ ] Every node is in the scope box of its AWS scope **and** inside its track strip.
 - [ ] Every edge has a unique step pill and explicit ports; every step has a panel row; panel tokens = edge tokens.
-- [ ] Both panels take the taller panel's height (`68 + 32·headers + 32·steps`), tracks balanced between them,
-      border 40px below them.
+- [ ] Both panels take the taller panel's height (`80 + 40·headers + 40·steps`), tracks balanced between them,
+      border 40px below them; rows one line each (hop ≤ 26, what ≤ 56, protocol ≤ 16 chars).
+- [ ] Node table: every node on an exact grid slot, no two in one slot, ≥ 280 apart in a row.
+- [ ] Label table: every edge label box on a horizontal segment ≥ w + 60 long, ≥ 12 px from icons, label zones,
+      other labels, track title pills and scope titles (cheatsheet "Flow collision checks").
+- [ ] Track titles are horizontal pills at the strip's top-left; type sizes as in the cheatsheet (22 / 17 / 16 / 18).
 - [ ] Detail checklist (§3) walked for each track: entry, identity, routing, logic, data, async, response, ops.
 - [ ] Tracks in the fixed order (ops … request at the bottom).
 - [ ] Compact: every grid column and every second track row holds at least one node (drop empty ones and
