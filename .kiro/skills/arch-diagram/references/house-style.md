@@ -299,7 +299,8 @@ through another icon or label. Use `<Array as="points">` with absolute coordinat
 |-------|-----------------|----------|
 | CloudFront (inline with IGW/ALB) | `cloud` | CloudFront |
 | Global card (above Region) | `glb-global` | Route 53, IAM, S3 (CloudFront static-site origin), WAF fronting CloudFront |
-| Service band (regional cards) | `svc-<category>` in `region` | Ops & security (CloudWatch, CloudTrail, KMS, Secrets Manager, ACM, WAF fronting an ALB), CI/CD (ECR), Messaging (SQS, SNS), Data & storage (S3 app bucket), AI / ML (Bedrock), Application (Lambda) |
+| Service band (regional cards, above the VPC) | `svc-<category>` in `region` | Ops & security (CloudWatch, CloudTrail, KMS, Secrets Manager, ACM, WAF fronting an ALB), CI/CD (ECR) |
+| Workload row (regional cards, below the VPC; three-tier archetype — `layouts.md` A2) | `svc-<category>` in `region` | Application (Lambda, API Gateway), Messaging (SQS, SNS), Data & storage (S3 app bucket, DynamoDB), AI / ML (Bedrock) |
 | VPC entry column | `vpc` | IGW, ALB |
 | Firewall subnet (optional) | inside AZ `fw` subnet container, left of the public subnet | Network Firewall endpoint |
 | Public subnet | inside AZ public-subnet container | NAT Gateway |
@@ -350,8 +351,9 @@ numbers in the cheatsheet, "Flow page (v2)". In short:
 - **Flat**: every node and edge is `parent="1"` with absolute coordinates; the `f-cloud`, `f-region`, `f-vpc` scope
   boxes are decorative (`container=0`). Each node sits in the box of its AWS scope (judge it by position).
 - **Tracks**: tinted full-width strips (`f-track-<name>`) with a vertical label pill, one per journey type, in a
-  fixed order top → bottom: ops, delivery, pipeline, ai, async, **request (bottom)**. Columns are scope; rows are
-  tracks. The VPC box spans only the tracks that hold VPC-bound nodes (down to request).
+  fixed order top → bottom: ops, delivery, pipeline, ai, async, **request (bottom)**. Rows are tracks; columns
+  follow the dominant journey inside the scope boxes, and the dominant track takes its layout pattern
+  (`layouts.md` B1–B3). The VPC box spans only the tracks that hold VPC-bound nodes (down to request).
 - **Numbered steps**: each edge starts with a coloured step pill (`1…`, `A1…`, `P1…`, `M1…`, `C1…`, `O1…`) and a
   ≤ 3-word verb phrase.
 - **Steps panel** (`f-steps-1`, `f-steps-2`) below the cloud: one row per step (pill · hop · what happens ·
@@ -371,6 +373,10 @@ numbers in the cheatsheet, "Flow page (v2)". In short:
   `az_w = content_right + 40` and the fixed insets), and every service-band card row stays left-aligned at the
   VPC's left edge. No proportional scaling.
 - Do not lay regional services out as one long flat row: group them in category cards (service band).
+- Do not leave the workload's own services as unconnected icons in the band: in the three-tier archetype they form
+  the workload row below the VPC with 2–4 workload edges and numbered callouts (`layouts.md` A2–A4).
+- Do not draw a 3-AZ grid for a system with nothing AZ-placed, and do not draw subnet tiers the design does not
+  have (`layouts.md` A1, A5).
 - Do not centre card rows or put a card's name in a vertical pill on its left: the name is a horizontal pill at the
   top-left and the rows share the VPC's left edge (reference: Tevico diagram).
 - Do not draw an external system as an empty or dashed box: use its draw.io logo (`shapes-thirdparty.md`), and
@@ -490,3 +496,6 @@ The Architecture and Flow pages must look like they were drawn by the same perso
 - **Pick the archetype that fits the system** (SKILL.md "Choose the layout archetype"): the 3-AZ three-tier
   skeleton is for AZ-replicated VPC workloads only. Serverless, managed-service and data-pipeline systems use
   stage groups (cheatsheet), so different systems produce visibly different diagrams.
+- **Numbered callouts**: black 36px circles with white bold text (AWS icon guidelines) on the Architecture page's
+  main path, carrying the Flow step token of the same hop; the Flow page keeps its coloured step pills
+  (`layouts.md` A4).

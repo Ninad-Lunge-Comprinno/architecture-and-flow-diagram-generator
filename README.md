@@ -36,6 +36,7 @@ flow diagram examples/           # reference flow-page examples
 │       ├── coords-cheatsheet.md # geometry constants — single source of truth for all coordinates
 │       ├── house-style.md       # hierarchy, colours, title block, edges, visual language
 │       ├── flow-design.md       # Flow page: tracks, pattern library, detail checklist, routing
+│       ├── layouts.md           # shape of both pages: archetype, workload row, callouts, Flow layout patterns
 │       ├── example-flow.drawio.xml  # worked Flow example (look, density, routing reference)
 │       ├── example-architecture.drawio.xml  # worked Architecture example (service band, z-order, routing)
 │       ├── shapes-aws.md        # AWS service catalog
@@ -57,11 +58,13 @@ The agent is steered entirely through Markdown files. When you open the
 
 1. Kiro reads the SKILL.md procedure and the reference catalogs.
 2. It asks only for missing choices that would change the topology.
-3. It picks a layout archetype (three-tier VPC, serverless, data pipeline, hybrid),
-   then builds Draw.io XML directly: an Architecture page with semantic, colour-coded
-   edges and a legend, and a Flow page organised in tracks (request, async, data
-   pipeline, AI/ML, CI/CD, ops & security) with numbered steps and a steps panel
-   that describes every hop (what happens, protocol, sync vs async).
+3. It picks a layout archetype (three-tier VPC, serverless, data pipeline, hybrid) from
+   the system's compute, then builds Draw.io XML directly: an Architecture page that shows
+   the workload (workload row or stage groups, workload edges, AWS-style numbered callouts)
+   with semantic, colour-coded edges and a legend, and a Flow page organised in tracks
+   (request, async, data pipeline, AI/ML, CI/CD, ops & security) whose dominant journey
+   takes a layout pattern (request line, hub and spokes, stage columns, two phases,
+   delivery line), with numbered steps and a steps panel that describes every hop.
 4. The result is saved to `outputs/<project-slug>/<project>.drawio.xml`.
 
 No generator, no intermediate spec and no validator: the repository contains no

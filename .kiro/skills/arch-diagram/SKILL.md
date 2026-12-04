@@ -20,6 +20,9 @@ The normal deliverable is **one editable Draw.io file with two pages**:
    (what happens, protocol, sync vs async). Design rules, pattern library and
    detail checklist: `references/flow-design.md`.
 
+The **shape** of both pages comes from the system: archetype, workload row, workload edges and callouts on the
+Architecture page; layout pattern and journey-ordered columns on the Flow page. Rules: `references/layouts.md`.
+
 Up to five tracks fit on the Flow page. Add an extra page `Flow – <Journey>`
 only when the user asks for more flows or a second journey is as important as
 the first and does not fit; ask before adding one.
@@ -31,6 +34,8 @@ the self-review (step 8) before you save:
 
 1. **Service band** — every regional / global service icon sits in a category card (`svc-*` in the Region,
    `glb-global` in the Cloud). No icon directly in the Region or Cloud (CloudFront inline is the only exception).
+   The band above the VPC holds supporting services only (Global, Ops & security, CI/CD); the workload's own cards
+   go in the workload row below the VPC (`references/layouts.md` A2).
    Each card's **name is a horizontal pill at its top-left**. Cards are **left-aligned** on the VPC's left edge
    (region x 85, global card cloud x 332), like the reference Tevico diagram; never centred.
 2. **Shared legend** — the legend component with real line samples (`legend-s…` / `f-legend-s…`), top right
@@ -67,6 +72,10 @@ the self-review (step 8) before you save:
    only five named entities (`&amp; &lt; &gt; &quot; &apos;`); any other `&name;` must be written `&amp;name;`. In
    the self-review, search every `value="` for a stray `"` before its closing quote, and the whole file for a
    bare `&nbsp;` (or any `&` not starting one of those five or a numeric `&#…;` reference).
+11. **Each system looks like itself** — the archetype is chosen, not defaulted (`layouts.md` A1); the Architecture
+   page shows the workload (workload row or stage groups, 2–4 workload edges, 3–6 black numbered callouts); the
+   Flow page's dominant track uses its layout pattern (R, E, S, T or D) with a 4 px main path. Write the
+   distinctiveness check (`layouts.md` B4) in `plan.md`.
 
 Copy the look from `references/example-architecture.drawio.xml` and `references/example-flow.drawio.xml`.
 
@@ -148,6 +157,9 @@ unclear (for example "Do orders trigger any background processing?").
 | **Data / analytics pipeline** | ingestion → processing → lake/warehouse → BI | stage groups: Ingest → Process → Store → Catalog & Query → Consume; VPC container only around VPC-bound stages |
 | **Hybrid** | on-prem or another cloud connected by Direct Connect / VPN | either of the above plus a `Corporate data center` group outside the AWS Cloud, linked to the VGW/TGW |
 | **Multi-account** | the system reaches into other AWS accounts (customer, workload, security accounts) | either of the above for the main account, plus `group_account` boxes in the external column right of the cloud (cheatsheet "External systems and other accounts") |
+
+Decide the archetype with `references/layouts.md` A1 and write the choice and its reason in `plan.md`: the
+3-AZ grid is only for systems whose AZ placement carries information.
 
 In every archetype, systems outside AWS are drawn with **their draw.io logo** (`references/shapes-thirdparty.md`):
 a source repo (GitHub / GitLab / Bitbucket) left of the AWS Cloud, level with the CI/CD card and connected to the
@@ -246,7 +258,9 @@ decorative, inferred, and all-to-all arrows.
    (CloudWatch, CloudTrail, KMS in the `svc-ops` card; IAM in the `glb-global` card) live. Every other regional or
    global service goes into the card of its category (cheatsheet "Service band": Ops & security, CI/CD, Messaging,
    Data & storage, AI / ML, Application; ≤ 5 icons per card, title pill at the top-left, rows of cards
-   left-aligned at the VPC's left edge, VPC moved down 240 per extra row). ECR (in a CI/CD card) whenever there is an ECS/EKS lane. For Scenario B/D (no VPC / non-AWS) delete the VPC, AZ, IGW and ALB cells.
+   left-aligned at the VPC's left edge, VPC moved down 240 per extra row). In the three-tier archetype the band
+   keeps Global, Ops & security and CI/CD; Application, Messaging, Data & storage and AI / ML cards form the
+   **workload row** below the VPC (`layouts.md` A2). ECR (in a CI/CD card) whenever there is an ECS/EKS lane. For Scenario B/D (no VPC / non-AWS) delete the VPC, AZ, IGW and ALB cells.
 3. Look up every coordinate you need in `references/coords-cheatsheet.md` — presets first, formulas
    otherwise. After **any** change to the subnet columns (2-icon subnet, dual lanes, a lane) re-apply the
    **wrap rule** to the five containers and the border, keep every card row left-aligned at x 85, and move the legend
@@ -256,10 +270,12 @@ decorative, inferred, and all-to-all arrows.
 5. If compute spans AZ rows, uncomment the cluster lane block and fill in the
    lane label and task icon stencil. **Keep the lane block after the AZ cells** — siblings paint in file order and
    the filled subnets would hide an earlier lane. Task labels stay one line.
-6. Add edges (all `parent="1"`) with the **semantic edge styles** (cheatsheet "Edge styles"), and keep only
-   the legend rows for the edge kinds you drew. Fill in the title context line.
+6. Add edges (all `parent="1"`) with the **semantic edge styles** (cheatsheet "Edge styles"): the allowed set plus
+   2–4 **workload edges** (`layouts.md` A3), then the 3–6 **numbered callouts** after them (`layouts.md` A4).
+   Keep only the legend rows for the edge kinds you drew (plus the callout row). Fill in the title context line.
 7. Build the Flow page from `references/flow-design.md` (read `references/example-flow.drawio.xml` once for
-   look and routing): pick the tracks, place nodes on the column × track grid (cheatsheet "Flow page (v2)"),
+   look and routing): pick the tracks, pick the **layout pattern** of the dominant journey and order the columns
+   by the journey (`layouts.md` B1–B3), place nodes on the column × track grid (cheatsheet "Flow page (v2)"),
    draw each step with its pill, write one steps-panel row per step, list the tracks in the legend. Walk the
    detail checklist (flow-design §3) for every track before saving.
 8. **Self-review the written XML** (re-read the file; do not review from memory). Work through these passes in
@@ -286,6 +302,8 @@ decorative, inferred, and all-to-all arrows.
    - **Panel rows** — count the step rows and track headers **actually written** in each panel (not the plan),
      compute `68 + 32·headers + 32·steps` for each, and give both panels the larger height. Balance the panels
      by moving whole tracks so the row counts are as close as possible.
+   - **Distinct** — write the three lines of the distinctiveness check (`layouts.md` B4) in `plan.md`; if either
+     page would look the same for a different system, change the layout before saving.
    - **Checklist** — walk the pre-save checklist below.
    In the delivery summary, list what you checked and anything you could not verify.
 
@@ -404,7 +422,9 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
     **Task icon labels**: Use the task type ("Fargate Task", "EC2 Node", "Worker") — NOT the
     cluster name. The cluster name goes in the lane label only.
 16. **IGW placement** — vpc-relative `x=-60 y=650`. Straddles the VPC left border.
-17. **Service band** — regional services in category cards (`svc-*`), global ones in `glb-global`; card
+17. **Service band** — supporting regional services in category cards (`svc-*`), global ones in `glb-global`;
+    in the three-tier archetype the workload cards sit in the workload row below the VPC (`layouts.md` A2: row
+    y = vpc.y + vpc_h + 40·(e + 1), left-aligned at 85, region/cloud/border heights from its formula); card
     `w = 20 + 160·n`, title pill at the top-left (`x 16, y 12, h 28`), icons at `x = 30 + 160·k, y = 50`; cards
     30px apart, rows left-aligned at region x 85 (global card at cloud x 332); rows at `y = 40 + 240·r`; VPC
     `y = 300 + 240·(rows − 1)`. Recompute all of it in the self-review.
@@ -450,14 +470,17 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
     to individual task icons. One ALB→lane edge replaces N ALB→task edges.
 26. **Cluster→primary DB only** — connect compute lane to the Writer/primary DB.
     Replicas get only dashed replication edges from the primary.
-27. **Architecture page edges — minimal set only:**
+27. **Architecture page edges — the allowed set:**
     - **Inbound path**: Users → (CloudFront →) IGW → ALB → cluster lane
       (Route53 is NOT on the inbound path — it's DNS, not a network hop)
     - **ECR**: dashed edge from lane to ECR (image pull)
     - **Database**: lane → primary DB (solid), DB replication edges (dashed)
-    - **Nothing else.** Route53, SQS, SNS, MSK, S3, Bedrock, Transcribe, Secrets Manager,
-      CloudWatch, KMS, and all other service connections belong on the **Flow page only**.
-    The Architecture page shows *where services are deployed*, not *how they communicate*.
+    - **Workload edges (2–4)**: lane bottom → each workload card the main journey calls, routed below the VPC
+      (`layouts.md` A3), with 3–6 black numbered callouts on the main path (`layouts.md` A4)
+    - **Nothing else.** Route 53, Secrets Manager, CloudWatch, KMS, WAF and calls between workload services
+      belong on the **Flow page only**.
+    The Architecture page shows *where services are deployed* and the workload's main path; the Flow page shows
+    every hop.
 28. **Baseline edge routing** — the ECR edge that exits a lane top (`exitY=0`)
     MUST use horizontal waypoints at `y = vpc_abs_top − 12` (823 with one band row; the gap between the
     service band and the VPC border) before turning toward the target, and ends on the **card** holding the
@@ -473,7 +496,7 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
 30. **EKS/ECS→DB exitY** — use `(db_abs_yc − lane_abs_top) / lane_h` to **three decimals**
     (0.077 / 0.491 / 0.905 at default scale), not 0.5. The line must be straight: any jog
     over 2px is a visible kink.
-31. **Edge density** — prefer ≤8 edges on the architecture page. Decorative or
+31. **Edge density** — at most 12 edges on the architecture page (allowed set + workload edges). Decorative or
     all-to-all arrows make the diagram unreadable. Remove non-essential edges before
     adding new ones.
 32. **Edge labels** — short (≤4 words), on straight segments, `labelBackgroundColor=#FFFFFF`.
@@ -497,6 +520,9 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
 35. **Tracks** — one tinted strip per journey type the system really has (`request` always; `async`,
     `pipeline`, `ai`, `delivery`, `ops` only with real services), in the fixed order top → bottom: ops, delivery,
     pipeline, ai, async, **request (bottom)**. Every node inside its track strip; ≤ 5 tracks.
+35b. **Layout pattern** — the dominant journey's track uses its pattern (R request line, E hub and spokes, S stage
+    columns, T two phases, D delivery line; `layouts.md` B1); columns follow the order the journey reaches the
+    nodes (B2); its happy path is 4 px and branches are 2 px with a condition prefix (B3).
 36. **Grid** — nodes on the column × track grid from the cheatsheet; equal y-centres for straight edges; bent
     edges use gap-channel waypoints; **no port on the bottom of an icon; no edge through an icon or its label**
     (remaining crossings hop with `jumpStyle=arc`).
@@ -674,6 +700,6 @@ NOT remove it. Note the evidence in the delivery summary.
 
 ## 4. Deliver
 
-Provide the Draw.io file path, name the archetype and the Flow tracks you used
-(with step counts), and mention any assumptions that remain (protocols, ports,
+Provide the Draw.io file path, name the archetype, the Flow layout pattern and the Flow tracks you used
+(with step counts), say in one sentence what makes this diagram specific to the system, and mention any assumptions that remain (protocols, ports,
 journeys inferred from a cost estimate). Keep the summary brief.

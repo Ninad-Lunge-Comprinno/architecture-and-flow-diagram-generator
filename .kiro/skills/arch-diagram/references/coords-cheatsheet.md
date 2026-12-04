@@ -115,7 +115,10 @@ Icons inside subnets: 120×120, **y=65**, `x = (subnet_w − n×120 − (n−1)�
 ## Service band (regional + global services in cards)
 
 The band replaces the old flat icon rows. Cards share the Flow page's track palette and pill, so both pages read
-as one design. Card `id` prefix `svc-` (regional, parent `region`) or `glb-` (global, parent `cloud`). The layout
+as one design. **Three-tier archetype:** the band holds only `glb-global`, `svc-ops` and `svc-delivery`; the
+workload's own cards (`svc-app`, `svc-async`, `svc-data`, `svc-ai`) go in the **workload row below the VPC**
+(`layouts.md` A2), in the order the main journey reaches them. Stage-group archetypes: the workload is in the stage
+groups and the band holds only supporting services too. Card `id` prefix `svc-` (regional, parent `region`) or `glb-` (global, parent `cloud`). The layout
 follows the reference Tevico diagram: group names at the top, everything aligned to one left edge.
 
 | Card (id) | Title (pill w) | Pill / tint | Services |
@@ -271,6 +274,8 @@ top with waypoints); never route two edges from one exit point to adjacent icons
 1. Inbound path: Users → (CloudFront →) IGW → ALB → cluster lane (solid).
 2. ECR: lane → ECR (dashed, "pull image") for **every** ECS/EKS lane.
 3. Database: lane → primary DB (solid), primary → replica (dashed replication, routed as below).
+4. **Workload edges (2–4):** lane bottom → each workload card the main journey calls (`layouts.md` A3), plus 3–6
+   black numbered callouts on the request path and the workload edges (`layouts.md` A4). Total ≤ 12 edges.
 
 **ALB → lane with a NAT in AZ 2:** the straight line at the IGW/ALB row would cross the AZ 2 public subnet. Leave the
 ALB right, turn at `x = alb_abs_right + 40`, run along the AZ 1 / AZ 2 gap (`y = vpc_abs_y + (az1_y + 340 + az2_y)/2`),
@@ -283,8 +288,8 @@ gets its own exit port and channel so they share no port or segment: the nearer 
 near channel (`+30`), the farther replica takes `exitY=0.25` and the far channel (`+60`); the near edge then never
 crosses the far one.
 
-Everything else (SQS, SNS, MSK, Bedrock, Transcribe, S3 data access, Secrets Manager, CloudWatch, KMS, Lambda
-invocations, Route 53, WAF) is a **Flow-page** edge. All edges `parent="1"`.
+Everything else (calls between workload services, Secrets Manager, CloudWatch, KMS, Route 53, WAF, a second call
+to the same workload card) is a **Flow-page** edge. All edges `parent="1"`.
 
 ### ECR / baseline edge waypoints
 
@@ -362,7 +367,9 @@ dotted   base with strokeWidth=2;endArrow=open;dashed=1;dashPattern=2 4;
 |---|---|---|
 | Request path (Users → [CloudFront →] IGW → ALB → lane) | `#2563EB` | solid |
 | Data access (lane → primary DB, stage → data store) | `#7C3AED` | solid |
-| Async / events (stage-group archetypes) | `#DB2777` | dashed |
+| Async / events (stage groups, workload edges) | `#DB2777` | dashed |
+| AI / ML call (stage groups, workload edges) | `#0D9488` | solid |
+| Application call (lane → API / function card) | `#2563EB` | solid |
 | Image pull (lane → `svc-delivery` card) | `#EA580C` | dashed |
 | Replication (primary → replica / standby) | `#C925D1` | dashed |
 
@@ -382,8 +389,11 @@ Design rules and patterns: `flow-design.md`. Worked example: `example-flow.drawi
 `parent="1"` with absolute coordinates; the Cloud / Region / VPC boxes are decorative (`container=0`) and never
 parents. In the self-review, check scope by position, track membership, the steps panel and the step pills.
 
-**Inputs:** `g` = number of global columns (0–2), `nv` = VPC columns, `nr` = regional columns right of the VPC,
-the ordered tracks with their row count (1 or 2), and the contiguous VPC tracks `a..b`.
+**Inputs:** `g` = number of global columns (0–2), `nl` = regional columns left of the VPC (nodes the journey reaches
+before the VPC: API Gateway, an upload bucket, an ingest queue; usually 0), `nv` = VPC columns, `nr` = regional
+columns right of the VPC, the ordered tracks with their row count (1–3), and the contiguous VPC tracks `a..b`.
+Within those ranges, columns follow the order the dominant journey reaches the nodes (`layouts.md` B2), and the
+dominant track takes the shape of its layout pattern (`layouts.md` B1).
 
 **Track order (top → bottom, fixed):** `ops` → `delivery` → `pipeline` → `ai` → `async` → `request` (skip the ones the
 system does not have). The request path is always the bottom track; the VPC box spans from the first track holding a
@@ -396,9 +406,9 @@ actor column          x = 120                          (outside the cloud; track
 cloud box             x = 320, y = 230
 global column i       gx_i = 380 + 280·i               (i < g; inside the cloud, left of the region)
 region box            region_x = 320 + 280·g   (g = 0 → 380),  y = 290
-VPC box               vpc_x = region_x + 60
-grid column k         x_k = vpc_x + 60 + 280·k         (k < nv: VPC columns; nv ≤ k < nv+nr: regional columns)
-vpc_r = x_(nv-1) + 180   region_r = x_(nv+nr-1) + 180   cloud_r = region_r + 60
+grid column k         x_k = region_x + 120 + 280·k     (k < nl: regional-left; nl ≤ k < nl+nv: VPC; then regional-right)
+VPC box               vpc_x = x_nl − 60                  (nl = 0 → region_x + 60, as before)
+vpc_r = x_(nl+nv-1) + 180   region_r = x_(nl+nv+nr-1) + 180   cloud_r = region_r + 60
 external column       ext_x = cloud_r + 80             (optional, third-party systems on the right)
 border_w = max(2200, cloud_r + 60, ext_x + 180 if used)
 ```
@@ -411,7 +421,7 @@ Pitch 280 = 120 icon + 160 gap. Channels for vertical travel (right of a node at
 **Tracks (y):**
 
 ```
-T_0 = 320      H(rows) = 320 + 240·(rows − 1)      T_(i+1) = T_i + H_i      end = T_last + H_last
+T_0 = 320      H(rows) = 320 + 240·(rows − 1)      (rows 1–3; 3 only for the hub pattern E)      T_(i+1) = T_i + H_i      end = T_last + H_last
 node top (row r)  = T_i + 80 + 240·r                 (centre = top + 60)
 track strip       x = 40, y = T_i, w = border_w − 80, h = H_i − 10        id f-track-<track>
 track label pill  x = 50, y = T_i + 10, w = 44, h = H_i − 30              id f-tracklabel-<track>
@@ -494,6 +504,8 @@ the pipeline) or in the external column right of the cloud.
 sync    edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=16;orthogonalLoop=1;jettySize=auto;html=1;jumpStyle=arc;jumpSize=12;strokeWidth=3;strokeColor={C};endArrow=block;endFill=1;endSize=7;fontSize=14;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;spacing=4;
 async   …same…;dashed=1;dashPattern=8 6;
 control …same…;strokeWidth=2;endArrow=open;dashed=1;dashPattern=2 4;      (DNS, WAF inspect, secrets/KMS, responses)
+main    the dominant journey's happy path: sync/async style with strokeWidth=4   (layouts.md B3)
+branch  cache miss, retry, DLQ, failure, optional: sync/async style with strokeWidth=2, phrase starts with the condition
 ```
 
 No `whiteSpace=wrap` on edges: it wraps labels word by word.
@@ -516,10 +528,11 @@ row i, column c   y = y0 + 56 + 28·i,  x = x0 + 16 + 280·c   (≤ 4 rows per c
   text         id <card>-t<c><i>, at (x + 64, y − 12), 200×24, style text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#374151;
 ```
 
-Architecture page: one row per edge kind drawn (request path, data access, image pull, replication, async).
+Architecture page: one row per edge kind drawn (request path, data access, async, AI / ML call, image pull,
+replication), plus one row "Step (see Flow page)" with a 24×24 callout sample (`layouts.md` A4).
 Flow page: one row per track used (track colour, solid), at most 4 per column (5 tracks → 4 + 1, in two columns),
-then one more column with the three patterns in `#374151` (Synchronous call · Async / event / deploy · Control,
-DNS, response). So the Flow legend is 2 or 3 columns wide, never one tall column. Build it from separate cells
+then one more column with the patterns in `#374151` (Synchronous call · Async / event / deploy · Control,
+DNS, response · Branch / condition, 2 px). So the Flow legend is 2 or 3 columns wide, never one tall column. Build it from separate cells
 (card, heading, sample edges, texts) copied from `example-flow.drawio.xml`, **never one HTML text block**.
 Self-check: legend bottom (`y0 + h`) ≤ 206, and it overlaps neither the cloud box nor the title. Re-place the card after the wrap rule
 changes `border_w`.
@@ -559,6 +572,8 @@ others in the region.
 | card rows centred in the region | left-aligned at the VPC's left edge (region x 85; global card cloud x 332) |
 | card title as a vertical pill on the card's left | horizontal title pill at the card's top-left (x 16, y 12, h 28) |
 | regional services as one long flat icon row | category cards in the service band, ≤ 5 icons per card |
+| workload services (SQS, Bedrock, S3…) as unconnected icons in the band above the VPC | workload row below the VPC with 2–4 workload edges and callouts (`layouts.md` A2–A4) |
+| 3-AZ grid for a serverless or pipeline system | stage groups (`layouts.md` A1) |
 | cluster lane placed before the AZ cells | lane block **after** az1..azN (filled subnets drawn later hide it) |
 | replication edge leaving the writer's bottom | right side → channel 30px right → replica's right side (two replicas: ports 0.75 / 0.25, channels +30 / +60) |
 | ECR edge entering ECR's bottom (its label) | end on the `svc-delivery` card's bottom border under ECR |

@@ -24,8 +24,11 @@ before your first Flow page: it is the reference for look, density and routing. 
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Columns are scope** (left → right): actors outside the cloud, global services (cloud, outside the region),
-  VPC-bound services (inside the VPC box), regional services (inside the region, right of the VPC).
+- **Scope boxes, journey columns** (left → right): actors outside the cloud, global services (cloud, outside the
+  region), then the region with the VPC box inside it. Within those boxes the columns follow the order the dominant
+  journey reaches the nodes; a regional node reached before the VPC sits left of it (`layouts.md` B2).
+- **The dominant track has a shape**: request line, hub and spokes, stage columns, two phases or delivery line
+  (`layouts.md` B1). Supporting tracks stay one plain row.
 - **Rows are tracks**: each track is one journey type, drawn as a full-width tinted strip with a vertical
   coloured label pill on the left. A track has 1 or 2 rows of nodes.
 - **Every edge carries a step pill** (`1`, `2` … for the request path; `A1`, `P1`, `M1`, `C1`, `O1` for the
@@ -53,6 +56,9 @@ Rules:
   concerns sit on top, the user's journey at the bottom, closest to the steps panel. The VPC box spans from the
   first track with a VPC-bound node down to `request`; a track inside that span keeps its regional nodes in the
   regional columns (right of the VPC).
+- **Pick the dominant journey** (the one the system exists for) and its layout pattern before placing nodes
+  (`layouts.md` B1). The fixed track order still applies; the pattern decides the rows and columns inside the
+  dominant track.
 - More than five journeys, or a second journey just as important as the first → add an extra page named
   `Flow – <Journey>` (for example `Flow – Nightly ETL`) with the same structure. Ask before adding one unless
   the user asked for several flows.
@@ -115,6 +121,9 @@ They cross the CI/CD track; crossings hop (`jumpStyle=arc`).
 - **Same family as the Architecture page**: 3px lines (2px dotted), rounded corners, block arrows, arc jumps.
 - **Colour = track** (table above), **pattern = kind**: solid = synchronous call; dashed `8 6` = async /
   event / deploy; dotted `2 4` with an open arrow = control (DNS, WAF inspect, secret fetch) and responses.
+- **Weight = importance**: the dominant journey's happy path is 4 px; branches (cache miss, retry, DLQ, failure,
+  optional calls) are 2 px and their phrase starts with the condition (`miss: SQL`, `fail: DLQ`). The legend's
+  pattern column lists `Branch / condition` (`layouts.md` B3).
 - **Step pill**: the edge value starts with the pill span (cheatsheet), then a non-breaking space and a ≤ 3-word verb
   phrase ("route", "GET cache", "OrderPlaced"). No sentences on the canvas. Inside the XML attribute the space is
   written `&amp;nbsp;` — a bare `&nbsp;` is not an XML entity and makes the whole file invalid.
@@ -222,6 +231,10 @@ that has waypoints.
 ## 7. Before you save (Flow)
 
 - [ ] Tracks chosen from the system's real services; VPC tracks contiguous; ≤ 5 tracks.
+- [ ] Dominant journey named; its track uses its layout pattern (R / E / S / T / D); columns in journey order;
+      happy path 4 px, branches 2 px with a condition prefix (`layouts.md` B1–B3).
+- [ ] Distinctiveness check written in `plan.md` (`layouts.md` B4): this page would not look the same for another
+      system.
 - [ ] Every node is in the scope box of its AWS scope **and** inside its track strip.
 - [ ] Every edge has a unique step pill and explicit ports; every step has a panel row; panel tokens = edge tokens.
 - [ ] Both panels take the taller panel's height (`68 + 32·headers + 32·steps`), tracks balanced between them,

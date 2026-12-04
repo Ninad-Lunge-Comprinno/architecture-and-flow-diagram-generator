@@ -73,6 +73,7 @@ sources (most authoritative first):
 | `.kiro/skills/arch-diagram/references/house-style.md` | Hierarchy, container styles, colours, edge rules, visual language (no numbers) |
 | `.kiro/skills/arch-diagram/references/shapes-thirdparty.md` | Verified draw.io logos for external systems; placement of the source repo and third-party card |
 | `.kiro/skills/arch-diagram/references/flow-design.md` | Flow page design: tracks, pattern library, detail checklist, ports and channels |
+| `.kiro/skills/arch-diagram/references/layouts.md` | Shape of both pages: archetype choice, workload row and edges, numbered callouts, Flow layout patterns, distinctiveness check |
 | `.kiro/skills/arch-diagram/references/example-flow.drawio.xml` | Worked Flow example (reviewed) — look and density reference, not a topology |
 | `.kiro/skills/arch-diagram/references/example-architecture.drawio.xml` | Worked Architecture example (reviewed) — service band, z-order, routing, legend |
 | `.kiro/skills/arch-diagram/references/shapes-*.md` | AWS / Azure / GCP stencil catalogs |
@@ -102,12 +103,14 @@ into the correct container parent:
 
 Key placement rules the agent enforces (from the conventions file):
 
-- **Lambda is regional** — placed in the `svc-app` card of the service band, not inside a VPC
+- **Lambda is regional** — placed in the `svc-app` card (workload row in the three-tier archetype), not inside a VPC
   subnet (unless a VPC-attached Lambda with a subnet ENI is explicitly modelled).
 - **Route 53 is global** (always the `glb-global` card; DNS, not a hop). **WAF follows what it protects:** global card
   when it fronts CloudFront, `svc-ops` card when it fronts an ALB; its association is a Flow-page edge only.
-- **Service band:** regional services are grouped into category cards (Ops & security, CI/CD, Messaging, Data &
-  storage, AI / ML, Application) styled like the Flow tracks, so both pages share one visual language.
+- **Service band and workload row:** regional services are grouped into category cards styled like the Flow
+  tracks. Supporting cards (Global, Ops & security, CI/CD) sit above the VPC; in the three-tier archetype the
+  workload's cards (Application, Messaging, Data & storage, AI / ML) form a row below the VPC, joined to the lane by
+  2–4 workload edges with AWS-style numbered callouts, so each system's main path is visible.
 - **CloudFront** sits inline with the IGW/ALB row so the inbound path
   `Users → CloudFront → IGW → ALB` is a straight horizontal line.
 - Every compute cluster (ECS, EKS) gets a dashed baseline edge to **ECR** for

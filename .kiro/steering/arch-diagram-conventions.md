@@ -14,17 +14,20 @@ editable Draw.io file with one architecture page and one primary flow page; do n
 4. `references/flow-design.md` + `references/example-flow.drawio.xml` — Flow page design (tracks, pattern library,
    detail checklist, routing) and its worked example; `references/example-architecture.drawio.xml` — worked
    Architecture page (service band, z-order, routing, legend). Copy the look and density, never the services.
-5. `diagram examples/Comprinno Architecture Template.drawio.xml` — visual style reference only. Do not copy its
+5. `references/layouts.md` — the shape of both pages: archetype choice, workload row, workload edges, numbered
+   callouts, Flow layout patterns, journey-ordered columns, main path, distinctiveness check.
+6. `diagram examples/Comprinno Architecture Template.drawio.xml` — visual style reference only. Do not copy its
    coordinates, topology, AZ count, service inventory or metadata.
 
 Any recent reviewed output in `outputs/` can serve as a local reference (untracked, not in the repo).
 
 ## Non-negotiables
 
-`SKILL.md` lists ten non-negotiables: service band cards (titles at the top-left, rows left-aligned), shared
+`SKILL.md` lists eleven non-negotiables: service band cards (titles at the top-left, rows left-aligned), shared
 legend with line samples, one edge family, fixed Flow track order with request at the bottom, explicit Flow ports,
 no overlaps / hidden content, steps panels sized to content, real draw.io logos for external systems (source repo
-connected to CI/CD), place-before-route with an edge-trace table, and one output file written by you (no part files or scripts). Build them in from the start; copy the look from
+connected to CI/CD), place-before-route with an edge-trace table, one output file written by you (no part files or
+scripts), and each system looking like itself (`references/layouts.md`). Build them in from the start; copy the look from
 `references/example-architecture.drawio.xml` and `references/example-flow.drawio.xml`.
 
 ## Quality gate — you are the reviewer
@@ -50,9 +53,14 @@ delivery summary what you checked and anything you could not verify.
   `elastic_container_service` → `ecs`, `elastic_kubernetes_service` → `eks`, `certificate_manager` →
   `certificate_manager_3`, `cloudwatch` → `cloudwatch_2`.
 - **Common wrong values** are listed in the cheatsheet ("Common mistakes"); consult it instead of memory.
-- **Pick the archetype that fits** (SKILL.md): three-tier VPC (skeleton, 3 AZ by default; other N: cheatsheet N-AZ
-  formulas) for AZ-replicated compute; stage groups for serverless, managed-service and data-pipeline systems. Do
-  not force a serverless or pipeline system into empty AZ rows.
+- **Pick the archetype that fits** (`references/layouts.md` A1, reason written in `plan.md`): three-tier VPC
+  (skeleton, 3 AZ by default; other N: cheatsheet N-AZ formulas) only when AZ placement carries information
+  (ECS/EKS/EC2 tiers, Multi-AZ databases); stage groups for serverless, managed-service and data-pipeline systems.
+  Do not force a serverless or pipeline system into empty AZ rows.
+- **Show the workload:** in the three-tier archetype the workload's own cards (Application, Messaging, Data &
+  storage, AI / ML) form a workload row below the VPC, in journey order, joined to the lane by 2–4 workload edges;
+  3–6 black numbered callouts (Flow step tokens) mark the main path (`layouts.md` A2–A4). Subnet tiers the design
+  does not have get no column; tiers that exist but hold no icon are slim (`layouts.md` A5).
 - **Baseline services are always included:** CloudWatch, CloudTrail, KMS (`svc-ops` card) and IAM (`glb-global` card), even
   if the user doesn't ask. Other security services (WAF, Secrets Manager, GuardDuty) are optional — only if
   requested or required by the architecture.
@@ -62,7 +70,7 @@ delivery summary what you checked and anything you could not verify.
   stale/truncated blob; keep `strokeColor=none` on the logo cell.
 - **Cluster lanes:** lane label style, badge and task rules are in the cheatsheet. Tasks are children of the lane.
   Dual-lane `task_y` gets the +60 label-clearance offset only when the lane label wraps (cheatsheet).
-- **Lambda is regional:** place it in the `svc-app` card of the service band. Only a VPC-attached Lambda
+- **Lambda is regional:** place it in the `svc-app` card (workload row in the three-tier archetype). Only a VPC-attached Lambda
   (explicitly modelled, with its subnet ENI) belongs in a subnet.
 - **No orphan compute icons:** every EC2/ECS/EKS icon sits inside a subnet or lane, never floating as a VPC child.
 - **Title and frame:** the title is `<Project> Architecture Diagram` on the Architecture page and `<Project> Flow Diagram` on the Flow
@@ -85,7 +93,8 @@ delivery summary what you checked and anything you could not verify.
   say so in the summary: the extra instances are not costed.
 - **OpenSearch** is drawn as a regional service (`svc-data` card) unless the user says it runs in VPC mode, in which
   case it goes in the db subnets.
-- **Service band, not a flat row:** regional services are grouped in category cards (Ops & security, CI/CD,
+- **Service band, not a flat row:** supporting regional services (and, outside the three-tier archetype, all
+  regional services) are grouped in category cards (Ops & security, CI/CD,
   Messaging, Data & storage, AI / ML, Application; ≤ 5 icons each) with the Flow-track palette; the card name is a
   horizontal pill at the card's **top-left**. Global services in the `glb-global` card. Cards 30px apart, rows
   **left-aligned** at the VPC's left edge (the global card too), as in the Tevico reference; a new row moves the VPC down 240
@@ -111,10 +120,11 @@ delivery summary what you checked and anything you could not verify.
 
 ## Edges
 
-- **Architecture page — minimal set only:** inbound path (Users → [CloudFront →] IGW → ALB → lane), ECR (dashed,
-  lane → ECR), database (lane → primary DB, dashed replication). **Nothing else:** SQS, SNS, MSK, S3, Bedrock,
-  Transcribe, Secrets Manager, CloudWatch, KMS and all service-to-service calls go on the Flow page. The
-  Architecture page shows where services are deployed, not how they communicate.
+- **Architecture page — the allowed set:** inbound path (Users → [CloudFront →] IGW → ALB → lane), ECR (dashed,
+  lane → ECR), database (lane → primary DB, dashed replication), and 2–4 workload edges from the lane bottom to the
+  workload cards (`layouts.md` A3), ≤ 12 edges in all. Route 53, Secrets Manager, CloudWatch, KMS, WAF and calls
+  between workload services go on the Flow page. The Architecture page shows where services are deployed and the
+  workload's main path; the Flow page shows every hop.
 - Connect the load balancer to the **lane border**, not to each task, and the cluster to the **primary database only**.
 - **Straight edges:** nodes joined by a horizontal edge share the identical y-centre; lane → DB `exitY` uses three
   decimals (a jog over 2px is a visible kink).
@@ -135,8 +145,10 @@ from the cheatsheet "Flow page (v2)".
 
 - **Tracks, not a spine:** one tinted strip per journey type the system really has — `request` always, plus
   `async`, `pipeline`, `ai`, `delivery`, `ops` when their services exist — in the fixed order top → bottom: ops,
-  delivery, pipeline, ai, async, request (bottom). Columns are scope (actors | global |
-  VPC | regional); the VPC box spans only the VPC tracks.
+  delivery, pipeline, ai, async, request (bottom). Scope boxes stay (actors | global | region with the VPC box
+  inside), but within them **columns follow the order the dominant journey reaches the nodes**, and the dominant
+  track takes its **layout pattern** (R request line, E hub and spokes, S stage columns, T two phases, D delivery
+  line). Its happy path is 4 px; branches are 2 px with a condition prefix (`layouts.md` B1–B3).
 - **Flat layout:** every node and edge is `parent="1"`; the Cloud / Region / VPC boxes are decorative
   (`container=0`); each node sits in the box of its AWS scope and inside its track strip.
 - **Numbered and explained:** every edge starts with a step pill (`1…`, `A1…`, `P1…`, `M1…`, `C1…`, `O1…`); the
