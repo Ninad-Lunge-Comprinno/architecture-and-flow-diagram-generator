@@ -28,7 +28,9 @@
    rule applies unchanged (`content_right` is still the right-most subnet edge). Width by icon count: 1 → 300,
    2 → 380, 3 → 520. **Lane exception:** `app_w = lane_w + 55` (35px left / 20px right gap), single or dual lanes.
 4. **Hierarchy (nested, scope = parent chain):** `cloud → region → vpc → az → subnet → icon`. Regional services
-   `parent=region`; global services `parent=cloud`; the VPC is a child of the Region. All edges `parent="1"`.
+   are children of their `svc-*` card (the card's parent is `region`); global services are children of the
+   `glb-global` card (its parent is `cloud`); no service icon is a direct child of `region` or `cloud` (inline
+   CloudFront is the only exception). The VPC is a child of the Region. All edges `parent="1"`.
 5. **Scope is checked by position, not only by parent:** VPC box inside Region box; VPC-bound icons inside the VPC;
    regional-only services inside the Region and outside the VPC; global services inside the Cloud and outside
    the Region.
@@ -274,9 +276,12 @@ top with waypoints); never route two edges from one exit point to adjacent icons
 ALB right, turn at `x = alb_abs_right + 40`, run along the AZ 1 / AZ 2 gap (`y = vpc_abs_y + (az1_y + 340 + az2_y)/2`),
 enter the lane at `entryY = (gap_y_vpc − lane_y) / lane_h` (3 decimals; 0.279 for N=3).
 
-**Replication routing:** leave the primary's **right** side (`exitX=1 exitY=0.5`), run down a channel 30px right of
-the DB icons (`x = icon_abs_right + 30`, still inside the db subnet column), enter each replica's **right** side
-(`entryX=1 entryY=0.5`). Never through the bottom of an icon: its label is there.
+**Replication routing:** leave the primary's **right** side, run down a channel right of the DB icons (still inside
+the db subnet column), enter each replica's **right** side (`entryX=1 entryY=0.5`). Never through the bottom of an
+icon: its label is there. **One replica:** `exitY=0.5`, channel `x = icon_abs_right + 30`. **Two replicas:** each edge
+gets its own exit port and channel so they share no port or segment: the nearer replica takes `exitY=0.75` and the
+near channel (`+30`), the farther replica takes `exitY=0.25` and the far channel (`+60`); the near edge then never
+crosses the far one.
 
 Everything else (SQS, SNS, MSK, Bedrock, Transcribe, S3 data access, Secrets Manager, CloudWatch, KMS, Lambda
 invocations, Route 53, WAF) is a **Flow-page** edge. All edges `parent="1"`.
@@ -555,7 +560,7 @@ others in the region.
 | card title as a vertical pill on the card's left | horizontal title pill at the card's top-left (x 16, y 12, h 28) |
 | regional services as one long flat icon row | category cards in the service band, ≤ 5 icons per card |
 | cluster lane placed before the AZ cells | lane block **after** az1..azN (filled subnets drawn later hide it) |
-| replication edge leaving the writer's bottom | right side → channel 30px right → replica's right side |
+| replication edge leaving the writer's bottom | right side → channel 30px right → replica's right side (two replicas: ports 0.75 / 0.25, channels +30 / +60) |
 | ECR edge entering ECR's bottom (its label) | end on the `svc-delivery` card's bottom border under ECR |
 | legend made of Unicode line glyphs | shared legend component with real line samples |
 | Flow tracks with request on top | fixed order: ops → delivery → pipeline → ai → async → request (bottom) |

@@ -42,7 +42,9 @@ delivery summary what you checked and anything you could not verify.
   gaps, and a cluster lane sits inside the app-subnet column (35px left / 20px right, `app_w = lane_w + 55`). All
   of it is in the cheatsheet; the skeleton already satisfies it for its layout.
 - **Hierarchy is nested; scope is the parent chain:** `cloud → region → vpc → az → subnet → icon`. Regional
-  services are `parent=region`, global services `parent=cloud`, VPC-bound resources live in subnets. Do not
+  services are children of their `svc-*` card (card `parent=region`), global services children of the
+  `glb-global` card (card `parent=cloud`), VPC-bound resources live in subnets. No service icon is a direct child of
+  `region` or `cloud` (inline CloudFront excepted). Do not
   flatten it. Every edge is `parent="1"`.
 - **Stencil names — always verify in `references/shapes-aws.md`.** Never guess. Known blank-box traps:
   `elastic_container_service` → `ecs`, `elastic_kubernetes_service` → `eks`, `certificate_manager` →

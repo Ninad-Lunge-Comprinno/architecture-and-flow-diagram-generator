@@ -115,8 +115,9 @@ They cross the CI/CD track; crossings hop (`jumpStyle=arc`).
 - **Same family as the Architecture page**: 3px lines (2px dotted), rounded corners, block arrows, arc jumps.
 - **Colour = track** (table above), **pattern = kind**: solid = synchronous call; dashed `8 6` = async /
   event / deploy; dotted `2 4` with an open arrow = control (DNS, WAF inspect, secret fetch) and responses.
-- **Step pill**: the edge value starts with the pill span (cheatsheet), then `&nbsp;` and a ≤ 3-word verb
-  phrase ("route", "GET cache", "OrderPlaced"). No sentences on the canvas.
+- **Step pill**: the edge value starts with the pill span (cheatsheet), then a non-breaking space and a ≤ 3-word verb
+  phrase ("route", "GET cache", "OrderPlaced"). No sentences on the canvas. Inside the XML attribute the space is
+  written `&amp;nbsp;` — a bare `&nbsp;` is not an XML entity and makes the whole file invalid.
 - **Node labels are two lines**: bold service or component name (≤ 18 characters), then a grey sub-line with
   the role or tech ("ECS Fargate", "writer endpoint", "orders queue + DLQ"). Use component names on the Flow page
   ("Orders API", "Order Worker"); keep the service in the sub-line so the Architecture page names map across.
@@ -165,7 +166,8 @@ except the edge's own source and target.
 5. **Several edges leaving one side** use distinct ports. The edge that leaves lower takes the nearer channel when
    both turn down, so the two never cross. Mirror the rule when they turn up. Two vertical edges in the same gap
    use the near and the far channel, never the same x.
-6. **Request and response between the same pair** run as two parallel lines (ports 0.3 and 0.75).
+6. **Request and response between the same pair** run as two parallel lines (ports 0.25 and 0.75, recorded in the
+   port ledger like any other edge).
 7. Edges stay ≥ 30 px from container borders except where they cross them. If two edges must cross, move a node
    first. A crossing that remains hops (`jumpStyle=arc`).
 
@@ -222,7 +224,8 @@ that has waypoints.
 - [ ] Tracks chosen from the system's real services; VPC tracks contiguous; ≤ 5 tracks.
 - [ ] Every node is in the scope box of its AWS scope **and** inside its track strip.
 - [ ] Every edge has a unique step pill and explicit ports; every step has a panel row; panel tokens = edge tokens.
-- [ ] Panels sized exactly to their rows (`68 + 32·headers + 32·steps`), border 40px below them.
+- [ ] Both panels take the taller panel's height (`68 + 32·headers + 32·steps`), tracks balanced between them,
+      border 40px below them.
 - [ ] Detail checklist (§3) walked for each track: entry, identity, routing, logic, data, async, response, ops.
 - [ ] Tracks in the fixed order (ops … request at the bottom).
 - [ ] Compact: every grid column and every second track row holds at least one node (drop empty ones and

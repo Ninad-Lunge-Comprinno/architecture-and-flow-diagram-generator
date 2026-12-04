@@ -40,8 +40,10 @@ the self-review (step 8) before you save:
 5. **Flow ports** — every Flow edge has explicit `exitX/exitY/entryX/entryY` (+ waypoints when it bends).
 6. **No overlaps** — no edge through an icon or its label, no port on an icon's bottom, no filled container drawn
    over earlier content (lanes after the AZ cells).
-7. **Steps panel sized to content** — `h = 68 + 32·track headers + 32·steps`, each "what happens" ≤ 72 characters
-   (one line); border bottom = panel bottom + 40. No empty space.
+7. **Steps panels sized to content** — each panel needs `68 + 32·track headers + 32·steps`; both panels take the
+   **taller** panel's height (they sit side by side), and whole tracks are moved between panels so the shorter one
+   is filled as far as possible. Each "what happens" ≤ 72 characters (one line); border bottom = panel bottom + 40.
+   No other empty space.
 8. **Real logos for external systems** — GitHub, SaaS, payments, chat and on-prem use their logo from the draw.io
    library (`references/shapes-thirdparty.md`), never an empty or dashed box. Every external system has an edge.
    A source repo sits **left of the cloud**, level with the CI/CD card, with an edge into the pipeline
@@ -60,8 +62,11 @@ the self-review (step 8) before you save:
    **Escape text inside attributes.** Every `value="…"` is HTML inside an XML attribute. A raw `"`, `<`, `>` or `&` in
    label or panel text (e.g. `Publish "document ready"`) makes the file invalid XML. draw.io then silently drops
    every cell after it (the steps panel, the legend), and editors keep showing the previous version. Write
-   `&amp;quot;` for a quote inside HTML text (or use ‘ ’ / “ ”), `&lt;` `&gt;` for tags and `&amp;amp;` for `&`. In
-   the self-review, search every `value="` for a stray `"` before its closing quote.
+   `&amp;quot;` for a quote inside HTML text (or use ‘ ’ / “ ”), `&lt;` `&gt;` for tags, `&amp;amp;` for `&` and
+   `&amp;nbsp;` for a non-breaking space (a bare `&nbsp;` is not an XML entity: same silent failure). XML knows
+   only five named entities (`&amp; &lt; &gt; &quot; &apos;`); any other `&name;` must be written `&amp;name;`. In
+   the self-review, search every `value="` for a stray `"` before its closing quote, and the whole file for a
+   bare `&nbsp;` (or any `&` not starting one of those five or a numeric `&#…;` reference).
 
 Copy the look from `references/example-architecture.drawio.xml` and `references/example-flow.drawio.xml`.
 
@@ -352,9 +357,10 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
 9. **Container styles** — Cloud (`dashed=0 strokeColor=#232F3E`), Region (`dashed=1
    strokeColor=#147EBA`), VPC (`dashed=0 strokeColor=#248814`), AZ (`dashed=1
    strokeColor=#545B64`). All from house-style.md §6. `strokeWidth=2` on containers.
-10. **Global vs regional placement** — IAM, Route 53, CloudFront → `parent=cloud`. A WAF fronting CloudFront →
-    `parent=cloud`; a WAF fronting an ALB is regional → `parent=region`.
-    ECR, ACM, Secrets Manager, KMS, CloudWatch, CloudTrail, Lambda → `parent=region`.
+10. **Global vs regional placement** — scope is the card, never a bare `parent=region` / `parent=cloud` icon.
+    Global: IAM, Route 53, a WAF fronting CloudFront → `parent=glb-global` (card in the cloud); CloudFront is the one
+    icon drawn inline (`parent=cloud`). Regional: a WAF fronting an ALB, ACM, Secrets Manager, KMS, CloudWatch,
+    CloudTrail → `parent=svc-ops`; ECR → `svc-delivery`; Lambda → `svc-app` (cards in the region).
     IGW, ALB, subnets, lanes, compute → `parent=vpc` or deeper. No compute icon
     floating directly as a `vpc` child without a subnet or lane parent.
 11. **S3 placement** — S3 as CloudFront static-site origin → `glb-global` card. S3 as primary
@@ -632,7 +638,8 @@ Before saving, verify the generated diagram against the applicable scenario:
 
 **Scenario B — Lambda + S3, no VPC**
 - No VPC, subnets, IGW, NAT, or ALB containers in the diagram.
-- Lambda and S3 are regional services (parent=region or parent=cloud).
+- Lambda and S3 are regional services: Lambda in the `svc-app` card, S3 in the `svc-data` card (cards are
+  children of the region). Never a bare `parent=region` or `parent=cloud` icon.
 - Do not invent a VPC because Lambda can optionally attach to one.
 
 **Scenario B-VPC — Lambda inside a REQUIRED VPC (not a false positive)**

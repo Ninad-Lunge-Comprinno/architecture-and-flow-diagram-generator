@@ -87,7 +87,7 @@ parent=1 (root)
 ├── users           (absolute, outside AWS Cloud)
 │
 ├── cloud           (absolute, x=260 y=250; w from the wrap rule)
-│   ├── glb-global  (global services card, y=45) → route53, waf (CloudFront ACL), iam, s3 origin (card children, y=25)
+│   ├── glb-global  (global services card, y=45) → route53, waf (CloudFront ACL), iam, s3 origin (card children, y=50)
 │   │
 │   └── region      (relative to cloud, x=247 y=285 — container, parent of everything regional)
 │       ├── svc-ops      (service card, y=40) → cloudwatch, cloudtrail, kms, secrets, acm, waf (ALB ACL)
@@ -114,8 +114,9 @@ parent=1 (root)
 ```
 
 **Critical rules:**
-- The hierarchy is **nested and scope is the parent chain**: regional services `parent=region`, global services
-  `parent=cloud`, the VPC is a child of the Region. Do not flatten it (scope is also judged by absolute position, so a
+- The hierarchy is **nested and scope is the parent chain**: regional services are children of a `svc-*` card
+  (card `parent=region`), global services children of the `glb-global` card (card `parent=cloud`); no service icon
+  is a direct child of `region` or `cloud` except inline CloudFront. The VPC is a child of the Region. Do not flatten it (scope is also judged by absolute position, so a
   mis-framed child is wrong even with the right parent).
 - Compute icons inside subnets have `parent` set to the subnet cell.
 - Compute icons (tasks) inside cluster lanes have `parent` set to the lane cell.
