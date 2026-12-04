@@ -213,7 +213,8 @@ ext card     id ext-<group>, w = 20 + 160·n, h = 220, fillColor=#F3F4F6, title 
              (label: bold name + grey sub-line); AWS icons only for other AWS accounts' services
 account box  group_account container (grIcon=mxgraph.aws4.group_account), parent 1, below the ext cards, 40px apart
 y            align a card's y-centre with the card / service it connects to, so the edge is straight
-border       border_w = max(cloud_x + cloud_w + 113, right-most ext item + 60); legend re-placed
+border       border_w = max(cloud_x + cloud_w + 113, right-most ext item + 60, notes_x + 640 with a notes panel);
+             legend re-placed
 edges        from the logo icon (exitX=0 exitY=0.5) to the target card's or icon's side, straight
 ```
 
@@ -273,7 +274,9 @@ top with waypoints); never route two edges from one exit point to adjacent icons
 
 1. Inbound path: Users → (CloudFront →) IGW → ALB → cluster lane (solid).
 2. ECR: lane → ECR (dashed, "pull image") for **every** ECS/EKS lane.
-3. Database: lane → primary DB (solid), primary → replica (dashed replication, routed as below).
+3. Database: compute lane → **data lane** (solid, straight across an AZ gap; `layouts.md` A6). A store with a node in
+   every AZ is a data lane with writer / readers inside: **no replication edges**. The replication routing below is
+   only for a cross-Region replica or a store drawn without a lane.
 4. **Workload edges (2–4):** lane bottom → each workload card the main journey calls (`layouts.md` A3), plus 3–6
    black numbered callouts on the request path and the workload edges (`layouts.md` A4). Total ≤ 12 edges.
 
@@ -281,7 +284,7 @@ top with waypoints); never route two edges from one exit point to adjacent icons
 ALB right, turn at `x = alb_abs_right + 40`, run along the AZ 1 / AZ 2 gap (`y = vpc_abs_y + (az1_y + 340 + az2_y)/2`),
 enter the lane at `entryY = (gap_y_vpc − lane_y) / lane_h` (3 decimals; 0.279 for N=3).
 
-**Replication routing:** leave the primary's **right** side, run down a channel right of the DB icons (still inside
+**Replication routing (cross-Region or no data lane only):** leave the primary's **right** side, run down a channel right of the DB icons (still inside
 the db subnet column), enter each replica's **right** side (`entryX=1 entryY=0.5`). Never through the bottom of an
 icon: its label is there. **One replica:** `exitY=0.5`, channel `x = icon_abs_right + 30`. **Two replicas:** each edge
 gets its own exit port and channel so they share no port or segment: the nearer replica takes `exitY=0.75` and the
@@ -368,6 +371,7 @@ dotted   base with strokeWidth=2;endArrow=open;dashed=1;dashPattern=2 4;
 | Request path (Users → [CloudFront →] IGW → ALB → lane) | `#2563EB` | solid |
 | Data access (lane → primary DB, stage → data store) | `#7C3AED` | solid |
 | Async / events (stage groups, workload edges) | `#DB2777` | dashed |
+| Private AWS API (compute lane → VPC endpoints bar) | `#475569` | dashed `4 3` |
 | AI / ML call (stage groups, workload edges) | `#0D9488` | solid |
 | Application call (lane → API / function card) | `#2563EB` | solid |
 | Image pull (lane → `svc-delivery` card) | `#EA580C` | dashed |
@@ -556,7 +560,9 @@ row i, column c   y = y0 + 58 + 32·i,  x = x0 + 16 + 300·c   (≤ 4 rows per c
 ```
 
 Architecture page: one row per edge kind drawn (request path, data access, async, AI / ML call, image pull,
-replication), plus one row "Step (see Flow page)" with a 24×24 callout sample (`layouts.md` A4).
+private AWS API; replication only for cross-Region), one row "Step (see Flow page)" with a 24×24 callout sample
+(`layouts.md` A4), and a swatch column: public / private app / private data subnet and "Service across AZs"
+(54×20 rounded cells, `layouts.md` A6).
 Flow page: one row per track used (track colour, solid), at most 4 per column (5 tracks → 4 + 1, in two columns),
 then one more column with the patterns in `#374151` (Synchronous call · Async / event / deploy · Control,
 DNS, response · Branch / condition, 2 px). So the Flow legend is 2 or 3 columns wide, never one tall column. Build it from separate cells

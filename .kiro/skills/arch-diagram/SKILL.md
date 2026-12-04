@@ -318,8 +318,9 @@ decorative, inferred, and all-to-all arrows.
 Do not write the container frame, logo, title block, legend, or service band
 from scratch — they are already in the skeleton with the correct values. Read
 `references/example-architecture.drawio.xml` once for a filled, reviewed
-Architecture page (two card rows, lane after the AZs, replication channel, ECR
-pull ending on its card) — copy its look, never its services.
+Architecture page (one band row, tier headings, ECS lane and Aurora data lane after the AZs, VPC endpoints bar with
+straight drops to the workload row, ECR pull ending on its card, notes panel, three-column legend) — copy its look,
+never its services.
 
 **Both pages must look like one designer drew them**: same title block and
 context line, same legend component (top right), same palette (Flow tracks =
@@ -476,15 +477,17 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
     "nice" architecture. If unsure, omit and note.
 25. **ALB→cluster, not ALB→task** — ALB connects to the cluster lane border, never
     to individual task icons. One ALB→lane edge replaces N ALB→task edges.
-26. **Cluster→primary DB only** — connect compute lane to the Writer/primary DB.
-    Replicas get only dashed replication edges from the primary.
+26. **Data lanes, no replication edges** — a VPC data store with a node in every AZ is a data lane over the db
+    column (writer / readers or primary / replicas inside, role in the sub-line); the compute lane connects to the
+    **data lane** across an AZ gap (`layouts.md` A6). Replication edges are drawn only for cross-Region replication.
 27. **Architecture page edges — the allowed set:**
     - **Inbound path**: Users → (CloudFront →) IGW → ALB → cluster lane
       (Route53 is NOT on the inbound path — it's DNS, not a network hop)
     - **ECR**: dashed edge from lane to ECR (image pull)
-    - **Database**: lane → primary DB (solid), DB replication edges (dashed)
-    - **Workload edges (2–4)**: lane bottom → each workload card the main journey calls, routed below the VPC
-      (`layouts.md` A3), with 3–6 black numbered callouts on the main path (`layouts.md` A4)
+    - **Database**: compute lane → data lane (solid, across an AZ gap); no replication edges
+    - **Workload edges (2–4)**: with VPC endpoints, compute lane → endpoints bar, then a straight drop from the bar
+      to each workload card (`layouts.md` A6); without endpoints, lane bottom → card routed below the VPC (A3).
+      3–6 black numbered callouts on the main path (`layouts.md` A4)
     - **Nothing else.** Route 53, Secrets Manager, CloudWatch, KMS, WAF and calls between workload services
       belong on the **Flow page only**.
     The Architecture page shows *where services are deployed* and the workload's main path; the Flow page shows
@@ -499,12 +502,13 @@ genuinely excludes them (e.g. "Lane geometry" is N/A for a Lambda+S3 diagram).
     exitY (left entry), secondary via entryY=0 (top entry). Never two edges from
     the identical exit point to adjacent icons.
 29b. **No bottom ports, no collisions, no hidden content** — no edge leaves or enters an icon through its bottom
-    (label); no edge runs through another icon or its label; replication runs primary right side → channel 30px
-    right → replica right side; no filled container drawn over earlier content (self-review "Edges" and "Z-order" passes).
+    (label); no edge runs through another icon or its label, a tier heading, a lane or card pill, or an AZ label;
+    no filled container drawn over earlier content (self-review "Edges" and "Z-order" passes).
 30. **EKS/ECS→DB exitY** — use `(db_abs_yc − lane_abs_top) / lane_h` to **three decimals**
     (0.077 / 0.491 / 0.905 at default scale), not 0.5. The line must be straight: any jog
     over 2px is a visible kink.
-31. **Edge density** — at most 12 edges on the architecture page (allowed set + workload edges). Decorative or
+31. **Edge density** — at most 12 edges on the architecture page (allowed set + workload edges); at most 16 when
+    the endpoints bar is drawn (lane → bar and bar → card edges). Decorative or
     all-to-all arrows make the diagram unreadable. Remove non-essential edges before
     adding new ones.
 32. **Edge labels** — short (≤4 words), on straight segments, `labelBackgroundColor=#FFFFFF`.
@@ -602,7 +606,7 @@ What database deployment pattern?
 │   │   Label: "RDS Writer (Multi-AZ)"
 │   └── Standby icon in db-subnet-2  ← DIFFERENT AZ, not same as writer!
 │       Label: "RDS Standby"
-│       Edge: dashed "sync replication"
+│       Drawn: writer + standby inside one data lane (layouts.md A6), no edge
 │       ⚠️ Standby is NOT a reader — it's for failover only
 │
 ├── RDS Multi-AZ (Cluster)
@@ -610,7 +614,7 @@ What database deployment pattern?
 │   ├── Reader in db-subnet-2
 │   └── Reader in db-subnet-3
 │       All have "(Multi-AZ Cluster)" in label
-│       Edges: dashed from Writer to each Reader
+│       Drawn: one data lane, writer + readers inside, no edges
 │
 ├── Aurora
 │   ├── Writer only requested → One icon in db-subnet-1
@@ -622,7 +626,7 @@ What database deployment pattern?
 └── Read Replicas (separate from Multi-AZ)
     └── Each replica in its specified AZ
         Label: "Read Replica"
-        Edge: dashed "async replication"
+        Drawn: inside the store's data lane; a cross-Region replica keeps a dashed "async replication" edge
 ```
 
 ### Decision tree 3: Icon overlap prevention
@@ -656,7 +660,7 @@ Before saving, verify the generated diagram against the applicable scenario:
 - **RDS Single-AZ**: One icon in db-subnet-1. Label: "RDS PostgreSQL".
 - **RDS Multi-AZ (Instance)**: Writer in db-subnet-1, **Standby** in db-subnet-2.
   Standby is NOT a reader — it's a hot standby for automatic failover.
-  Label: "RDS Writer (Multi-AZ)" and "RDS Standby". Dashed edge: "sync replication".
+  Label: "RDS Writer (Multi-AZ)" and "RDS Standby", both inside one data lane (no edge).
 - **RDS Multi-AZ (Cluster)**: Writer in db1, Reader in db2, Reader in db3.
   All three are failover targets. Label includes "(Multi-AZ Cluster)".
 - **Aurora**: Writer in db1. If user requests readers, place in db2/db3.

@@ -392,7 +392,9 @@ numbers in the cheatsheet, "Flow page (v2)". In short:
 - Do not use `fontSize=14; fontStyle=1` on icons (use 18/20; 0 + bold HTML).
 - Do not create arrows that run along container borders or take long diagonal routes.
 - Do not connect the ALB to each task — connect it to the cluster lane border.
-- Do not connect the cluster to replica databases — connect to the primary only.
+- Do not draw replication edges between AZ copies of a store: draw the store as a data lane (`layouts.md` A6) and
+  connect the compute lane to it.
+- Do not run a line through a tier heading, a lane or card pill, or an AZ label (`tools/check_drawio.py` reports it).
 - Do not leave a subnet long and empty — size each subnet to its content and centre the icons.
 - Do not omit `labelWidth=160` from icon styles — labels will overflow.
 - Do not default to fewer than 3 AZs unless the user asks for a different count.
@@ -473,8 +475,7 @@ All edges must pass these checks before the file is saved:
 - [ ] Do NOT draw all-to-all arrows (e.g. every Fargate task → every DB node)
 - [ ] **Connect the load balancer to the CLUSTER LANE BORDER, not to each task.**
       One ALB→cluster edge replaces N ALB→task edges.
-- [ ] **Connect the cluster to the PRIMARY database only, not to the replicas.**
-      Show replica relationships as dashed `replication` edges from primary→replica.
+- [ ] **Connect the compute lane to the data lane** (writer / readers inside it, no replication edges).
 - [ ] Keep baseline service connections (Fargate → Secrets Manager, ECR) as dashed
 - [ ] Inbound path reads cleanly: Users → CloudFront → IGW → ALB → cluster.
       CloudFront is inline with the IGW/ALB row — inbound path is a straight horizontal line.

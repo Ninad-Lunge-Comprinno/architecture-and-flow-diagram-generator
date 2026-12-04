@@ -189,6 +189,27 @@ def check_page(page):
                     say('%s: runs through icon %s' % (e, n))
                 elif overlaps(seg, page.text_zone(n)):
                     say('%s: runs through the label of %s' % (e, n))
+    # ── lines through text: headings, title pills, track pills, AZ labels (not legend / title / notes) ──
+    texts = []
+    for i, c in page.cells.items():
+        st = c.get('style') or ''
+        if c.get('vertex') != '1' or i.startswith(('legend', 'f-legend', 'title', 'f-title', 'notes', 'f-steps', 'co-')):
+            continue
+        is_pill = 'arcSize=50' in st and (i.endswith(('-label', '-pill', '-lbl')) or i.startswith('f-tracklabel'))
+        if st.startswith('text;') or is_pill:
+            b = page.ab(i)
+            if b is not None:
+                texts.append((i, (b[0], b[1], b[0] + b[2], b[1] + b[3])))
+    for e in page.edges():
+        c = page.cells[e]
+        pts = page.path(e)
+        for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+            seg = (min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2))
+            for n, o in texts:
+                if n in (c.get('source'), c.get('target')) or page.cells[n].get('parent') in (c.get('source'), c.get('target')):
+                    continue
+                if overlaps(seg, o):
+                    say('%s: runs through the text of %s - move the line or the text' % (e, n))
     for (n, px, py), es in ports.items():
         if len(es) > 1:
             say('%s share one port on %s (%s, %s) - use 0.25 / 0.5 / 0.75' % (' and '.join(es), n, px, py))

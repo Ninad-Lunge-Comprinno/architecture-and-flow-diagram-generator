@@ -90,8 +90,9 @@ delivery summary what you checked and anything you could not verify.
 - **Node groups:** separate node groups in one EKS/ECS lane (for example general and GPU) are dashed Auto Scaling
   group boxes nested in the lane, one stripe per group spanning every AZ the group uses; tasks are children of
   their group (cheatsheet "Cluster lanes").
-- **Databases are Multi-AZ by default for production:** Aurora = Writer in db1 + Readers in db2/db3; ElastiCache =
-  Primary in db1 + Replicas in db2/db3 (dashed async replication). When the source estimate lists fewer instances,
+- **Databases are Multi-AZ by default for production:** Aurora = Writer in AZ1 + Readers in AZ2/AZ3; ElastiCache =
+  Primary + Replicas; each drawn as one **data lane** over the db column, no replication edges (`layouts.md` A6).
+  When the source estimate lists fewer instances,
   say so in the summary: the extra instances are not costed.
 - **OpenSearch** is drawn as a regional service (`svc-data` card) unless the user says it runs in VPC mode, in which
   case it goes in the db subnets.
@@ -123,20 +124,23 @@ delivery summary what you checked and anything you could not verify.
 ## Edges
 
 - **Architecture page — the allowed set:** inbound path (Users → [CloudFront →] IGW → ALB → lane), ECR (dashed,
-  lane → ECR), database (lane → primary DB, dashed replication), and 2–4 workload edges from the lane bottom to the
-  workload cards (`layouts.md` A3), ≤ 12 edges in all. Route 53, Secrets Manager, CloudWatch, KMS, WAF and calls
+  lane → ECR), database (compute lane → data lane), and 2–4 workload edges: through the VPC endpoints bar when
+  the design uses endpoints (straight drops to the cards, `layouts.md` A6), otherwise from the lane bottom (A3);
+  ≤ 12 edges in all, ≤ 16 with the endpoints bar. Route 53, Secrets Manager, CloudWatch, KMS, WAF and calls
   between workload services go on the Flow page. The Architecture page shows where services are deployed and the
   workload's main path; the Flow page shows every hop.
-- Connect the load balancer to the **lane border**, not to each task, and the cluster to the **primary database only**.
+- Connect the load balancer to the **lane border**, not to each task, and the compute lane to the **data lane**.
+- **Three-tier presentation** (`layouts.md` A6): tier headings above the subnet columns, data lanes, the VPC
+  endpoints bar when endpoints are used, an architecture-notes panel right of the cloud, subnet swatches in the legend.
 - **Straight edges:** nodes joined by a horizontal edge share the identical y-centre; lane → DB `exitY` uses three
   decimals (a jog over 2px is a visible kink).
 - **Inbound path without CloudFront:** `Users → IGW → ALB`, straight, no waypoints. No global-band icon may sit on
   that line; keep global icons in the band.
 - Baseline edges (ECR, Secrets) source the **lane border**, never a task icon, and end on the **card** that holds
-  the target (never through its label); waypoints per the cheatsheet. Replication: primary right side → channel →
-  replica right side.
+  the target (never through its label); waypoints per the cheatsheet. No line through a tier heading, pill or AZ label.
 - **Semantic edge styles** (cheatsheet "Edge styles"): request path blue, data access violet, image pull orange
-  dashed, replication magenta dashed; rounded corners; a legend listing the kinds drawn.
+  dashed, private AWS API slate dashed, replication (cross-Region only) magenta dashed; rounded corners; a legend
+  listing the kinds drawn.
 - Few essential arrows, short routes, no overlaps, no arrows along container borders. Inspect a rendered preview
   when one is available (CI uploads a skeleton render); otherwise state that no rendering was performed.
 

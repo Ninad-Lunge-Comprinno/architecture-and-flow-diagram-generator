@@ -135,7 +135,9 @@ If it fails, in this order:
 | Trap | Fix |
 |---|---|
 | Two lanes side by side; the left lane's edge to the database crosses the right lane's task icons | the lane that talks to the database sits next to the db subnets |
-| A second icon in the db subnet next to Aurora; the replication channel runs through it | keep 120 px between Aurora and the next icon (widen the subnet) so the channels at +30 / +60 are clear |
+| Replication lines between AZ copies of a store run through the icon next to them | draw the store as a data lane (`layouts.md` A6): no replication edges |
+| A line runs through a tier heading, a lane or card pill, or an AZ label | move the port or channel (ECR pull: lane top `exitX = 0.9`; IGW → ALB stays on the IGW / ALB row, clear of AZ labels) |
+| Two compute lanes and two data lanes; the far lanes' edges cross the near lanes' icons | the compute lane that calls the data tier sits next to the db column; the main-path store is the nearer data lane |
 | Two lanes pull from ECR along the same line in the band gap | each lane gets its own channel (30 px apart, move the VPC down if the gap is too small) and its own entry point; the farther lane takes the higher channel and the entry further right |
 | An edge leaves an icon's bottom to reach the node under it | leave from a side, run in the gap channel, enter the target's side or top |
 | Two edges leave the same side of a node at 0.5 | port ledger: 0.25 / 0.5 / 0.75, ordered so the edges do not cross |
