@@ -16,7 +16,9 @@ editable Draw.io file with one architecture page and one primary flow page; do n
    Architecture page (service band, z-order, routing, legend). Copy the look and density, never the services.
 5. `references/layouts.md` — the shape of both pages: archetype choice, workload row, workload edges, numbered
    callouts, Flow layout patterns, journey-ordered columns, main path, distinctiveness check.
-6. `diagram examples/Comprinno Architecture Template.drawio.xml` — visual style reference only. Do not copy its
+6. `references/collision-checks.md` — the hand-run checks for overlaps (node grid, edge paths, labels, callouts,
+   known traps), written as tables in `plan.md` before saving.
+7. `diagram examples/Comprinno Architecture Template.drawio.xml` — visual style reference only. Do not copy its
    coordinates, topology, AZ count, service inventory or metadata.
 
 Any recent reviewed output in `outputs/` can serve as a local reference (untracked, not in the repo).

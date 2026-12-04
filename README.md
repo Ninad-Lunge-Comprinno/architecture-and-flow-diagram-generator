@@ -37,6 +37,7 @@ flow diagram examples/           # reference flow-page examples
 │       ├── house-style.md       # hierarchy, colours, title block, edges, visual language
 │       ├── flow-design.md       # Flow page: tracks, pattern library, detail checklist, routing
 │       ├── layouts.md           # shape of both pages: archetype, workload row, callouts, Flow layout patterns
+│       ├── collision-checks.md  # hand-run overlap checks (node grid, edge paths, labels, callouts, traps)
 │       ├── example-flow.drawio.xml  # worked Flow example (look, density, routing reference)
 │       ├── example-architecture.drawio.xml  # worked Architecture example (service band, z-order, routing)
 │       ├── shapes-aws.md        # AWS service catalog

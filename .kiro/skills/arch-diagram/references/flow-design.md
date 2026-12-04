@@ -239,6 +239,7 @@ that has waypoints.
 - [ ] Every edge has a unique step pill and explicit ports; every step has a panel row; panel tokens = edge tokens.
 - [ ] Both panels take the taller panel's height (`80 + 40·headers + 40·steps`), tracks balanced between them,
       border 40px below them; rows one line each (hop ≤ 26, what ≤ 56, protocol ≤ 16 chars).
+- [ ] `collision-checks.md` C1–C3 tables in `plan.md`, every row ✓.
 - [ ] Node table: every node on an exact grid slot, no two in one slot, ≥ 280 apart in a row.
 - [ ] Label table: every edge label box on a horizontal segment ≥ w + 60 long, ≥ 12 px from icons, label zones,
       other labels, track title pills and scope titles (cheatsheet "Flow collision checks").

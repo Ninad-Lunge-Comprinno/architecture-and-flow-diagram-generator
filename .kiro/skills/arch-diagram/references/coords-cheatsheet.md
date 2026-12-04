@@ -520,6 +520,8 @@ No `whiteSpace=wrap` on edges: it wraps labels word by word.
 
 ### Flow collision checks (write both tables in `plan.md` before saving)
 
+Full procedure, worked example and known traps: `collision-checks.md` (C1–C5). The summary:
+
 ```
 node table    one line per node: id · track · row · column · x · y. x must be a column x from "Columns", y a
               row top from "Tracks" (node top = T_i + 80 + 240·r). No two nodes share an (x, y); within a row,
